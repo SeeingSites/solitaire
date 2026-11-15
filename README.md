@@ -21,6 +21,10 @@ A polished Klondike Solitaire game built with React, TypeScript, and Vite.
 - **Keyboard shortcuts**: `U` Undo · `R` Redo · `H` Hint · `A` Auto Complete · `N` New Game · `D` Draw
 - Play logging for analysis
 
+## iOS app
+
+The game also builds as a native iOS app with Capacitor (`frontend/ios/`). See [`docs/ios.md`](docs/ios.md) for building, signing and App Store submission.
+
 ## Tech Stack
 
 - React 19 + TypeScript
