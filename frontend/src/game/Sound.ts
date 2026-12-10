@@ -7,7 +7,10 @@ class SoundManager {
     if (!this.enabled) return null;
     if (!this.ctx) {
       try {
-        this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+        this.ctx = new (
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+        )();
       } catch {
         this.enabled = false;
         return null;
@@ -31,18 +34,32 @@ class SoundManager {
     osc.stop(ctx.currentTime + duration);
   }
 
-  click() { this.playTone(520, 0.05, "square", 0.08); }
-  move() { this.playTone(440, 0.07, "sine", 0.12); }
-  foundation() { this.playTone(660, 0.1, "triangle", 0.18); this.playTone(880, 0.12, "sine", 0.1); }
+  click() {
+    this.playTone(520, 0.05, "square", 0.08);
+  }
+  move() {
+    this.playTone(440, 0.07, "sine", 0.12);
+  }
+  foundation() {
+    this.playTone(660, 0.1, "triangle", 0.18);
+    this.playTone(880, 0.12, "sine", 0.1);
+  }
   win() {
     this.playTone(523, 0.15);
     setTimeout(() => this.playTone(659, 0.15), 120);
     setTimeout(() => this.playTone(784, 0.25), 240);
   }
-  draw() { this.playTone(380, 0.06, "sawtooth", 0.07); }
+  draw() {
+    this.playTone(380, 0.06, "sawtooth", 0.07);
+  }
 
-  toggle() { this.enabled = !this.enabled; return this.enabled; }
-  isEnabled() { return this.enabled; }
+  toggle() {
+    this.enabled = !this.enabled;
+    return this.enabled;
+  }
+  isEnabled() {
+    return this.enabled;
+  }
 }
 
 export const sound = new SoundManager();

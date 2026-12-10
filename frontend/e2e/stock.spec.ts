@@ -6,7 +6,6 @@ import {
   getWasteCount,
   drawFromStock,
   wasteCard,
-  statusText,
 } from "./helpers";
 
 test.describe("Stock Pile Interaction", () => {
@@ -21,7 +20,7 @@ test.describe("Stock Pile Interaction", () => {
 
     expect(await getStockCount(page)).toBe(23);
     expect(await getWasteCount(page)).toBe(1);
-    await expect(statusText(page)).toContainText("Waste: 1");
+    await expect(page.getByTestId("waste-pile")).toHaveAttribute("data-count", "1");
   });
 
   test("click stock 3 times draws 3 cards", async ({ page }) => {
