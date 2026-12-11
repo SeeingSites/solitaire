@@ -31,6 +31,16 @@ export function faceUpCard(page: Page, text: string): Locator {
   return page.locator('[aria-roledescription="draggable"]').filter({ hasText: text }).first();
 }
 
+/**
+ * A face-up card's label, such as "A of spades". Card faces are SVG images, so the card has no
+ * text of its own; the label is the image's alt text. Empty for a card that shows no face.
+ */
+export async function cardLabel(card: Locator): Promise<string> {
+  const img = card.getByRole("img");
+  if ((await img.count()) === 0) return "";
+  return (await img.first().getAttribute("alt")) ?? "";
+}
+
 /** Any face-up draggable card in the waste pile. */
 export function wasteCard(page: Page): Locator {
   return wastePile(page).locator('[aria-roledescription="draggable"]').first();

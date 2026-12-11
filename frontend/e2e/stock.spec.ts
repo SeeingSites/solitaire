@@ -36,9 +36,8 @@ test.describe("Stock Pile Interaction", () => {
 
     const card = wasteCard(page);
     await expect(card).toBeVisible();
-    const text = await card.textContent();
-    expect(text).toBeTruthy();
-    expect(text!.length).toBeGreaterThan(0);
+    // Card faces are SVG images, so a face-up card is one that shows its face image.
+    await expect(card.getByRole("img")).toHaveAttribute("alt", /^\S+ of \S+$/);
   });
 
   test("draw all 24 stock cards", async ({ page }) => {
