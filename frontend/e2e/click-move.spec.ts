@@ -10,6 +10,7 @@ import {
   getWasteCount,
   getFoundationCardCount,
   newGame,
+  cardLabel,
 } from "./helpers";
 
 test.describe("Click-to-Move", () => {
@@ -174,7 +175,7 @@ test.describe("Click-to-Move", () => {
       if (count === 0) continue;
 
       const topCard = faceUp.last();
-      const text = await topCard.textContent();
+      const text = await cardLabel(topCard);
       if (text && text.includes("A")) {
         await topCard.click();
         await page.waitForTimeout(100);
