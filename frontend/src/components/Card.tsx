@@ -73,9 +73,7 @@ export default function Card({
         onClick={onClick}
         onDoubleClick={onDoubleClick}
       >
-        <div
-          className="rounded border-2 border-blue-500/60 flex items-center justify-center bg-blue-900/40 w-[calc(100%-10px)] h-[calc(100%-10px)]"
-        >
+        <div className="rounded border-2 border-blue-500/60 flex items-center justify-center bg-blue-900/40 w-[calc(100%-10px)] h-[calc(100%-10px)]">
           <span className="text-blue-300 font-bold text-2xl sm:text-3xl">♠</span>
         </div>
       </div>
