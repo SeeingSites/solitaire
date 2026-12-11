@@ -110,7 +110,10 @@ function CascadeCardFace({ card }: { card: CardType }) {
 
   if (!card.faceUp) {
     return (
-      <div className="card-back border-blue-800 shadow-lg flex items-center justify-center" style={cardStyle}>
+      <div
+        className="card-back border-blue-800 shadow-lg flex items-center justify-center"
+        style={cardStyle}
+      >
         <span className="text-blue-300 text-xl">♠</span>
       </div>
     );
