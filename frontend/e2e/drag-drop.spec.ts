@@ -12,6 +12,7 @@ import {
   getWasteCount,
   getFoundationCardCount,
   newGame,
+  cardLabel,
 } from "./helpers";
 
 test.describe("Drag and Drop", () => {
@@ -71,7 +72,7 @@ test.describe("Drag and Drop", () => {
       if (count === 0) continue;
 
       const topCard = faceUp.last();
-      const text = await topCard.textContent();
+      const text = await cardLabel(topCard);
       if (text && text.includes("K")) {
         for (let toPile = 0; toPile < 7; toPile++) {
           if (toPile === pile) continue;
@@ -93,7 +94,7 @@ test.describe("Drag and Drop", () => {
       if (count === 0) continue;
 
       const topCard = faceUp.last();
-      const text = await topCard.textContent();
+      const text = await cardLabel(topCard);
       if (text && text.includes("A")) {
         for (let f = 0; f < 4; f++) {
           const prevMoves = await getMoveCount(page);
@@ -230,7 +231,7 @@ test.describe("Drag and Drop", () => {
       if (count < 2) continue;
 
       const secondCard = faceUp.nth(count - 2);
-      const text = await secondCard.textContent();
+      const text = await cardLabel(secondCard);
       if (!text || text.length === 0) continue;
 
       for (let toPile = 0; toPile < 7; toPile++) {

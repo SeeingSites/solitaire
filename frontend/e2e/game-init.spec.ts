@@ -42,8 +42,8 @@ test.describe("Game Initialization", () => {
 
   test("status bar shows initial state", async ({ page }) => {
     await expect(statusText(page)).toContainText("Moves: 0");
-    await expect(statusText(page)).toContainText("Stock: 24");
-    await expect(statusText(page)).toContainText("Waste: 0");
+    await expect(page.getByTestId("stock-count")).toHaveText("24");
+    await expect(page.getByTestId("waste-pile")).toHaveAttribute("data-count", "0");
   });
 
   test("total visible cards is 52", async ({ page }) => {
