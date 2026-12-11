@@ -33,6 +33,8 @@ export default function WastePile({
   return (
     <div
       ref={setNodeRef}
+      data-testid="waste-pile"
+      data-count={cards.length}
       className={`relative rounded-lg border-2 border-dashed touch-manipulation
                  ${isHinted ? "border-amber-400 bg-amber-400/20 shadow-lg shadow-amber-400/40 animate-pulse" : ""}
                  ${isActive && !isHinted ? "border-green-500 bg-green-500/10" : ""}

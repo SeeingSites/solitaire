@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { SolitaireEngine, SolitaireState, CardLocation } from "../game/types";
+import { SolitaireState, CardLocation } from "../game/types";
 import { KlondikeEngine } from "../game/Klondike";
 import { rolloutBestMove, findBestMove, hashState, MoveSimulator } from "../game/AI";
 import { logMove, newSession } from "../game/PlayLogger";
@@ -465,7 +465,8 @@ export const useGameStore = create<GameStore>((set, get) => {
     },
 
     requestHint: () => {
-      const { engine, recentMoves, recentStates, consecutiveStockDraws, movesSinceFoundation } = get();
+      const { engine, recentMoves, recentStates, consecutiveStockDraws, movesSinceFoundation } =
+        get();
       const legalMoves = engine.findLegalMoves();
       if (legalMoves.length === 0) {
         set({ hint: null });
