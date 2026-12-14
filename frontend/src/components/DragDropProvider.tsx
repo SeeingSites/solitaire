@@ -57,6 +57,13 @@ function parseDroppableId(id: string): CardLocation | null {
   return null;
 }
 
+// Read out for every card. Dragging is pointer-only; the keyboard moves cards by selecting
+// one and then choosing a pile (see GameBoard).
+const KEYBOARD_INSTRUCTIONS = {
+  draggable:
+    "Press Enter or Space to select this card. Then move to another pile and press Enter or Space to place it there. Press Escape to cancel.",
+};
+
 export default function DragDropProvider({ children }: DragDropProviderProps) {
   const [activeCard, setActiveCard] = useState<React.ReactNode | null>(null);
   const { moveCard, state } = useGameStore();
@@ -125,7 +132,12 @@ export default function DragDropProvider({ children }: DragDropProviderProps) {
   };
 
   return (
-    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+    <DndContext
+      sensors={sensors}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      accessibility={{ screenReaderInstructions: KEYBOARD_INSTRUCTIONS }}
+    >
       {children}
       <DragOverlay dropAnimation={null}>{activeCard}</DragOverlay>
     </DndContext>
