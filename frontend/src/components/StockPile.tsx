@@ -1,3 +1,5 @@
+import { stockLabel } from "../game/labels";
+
 interface StockPileProps {
   count: number;
   onClick?: () => void;
@@ -16,10 +18,20 @@ const innerStyle = {
 };
 
 export default function StockPile({ count, onClick }: StockPileProps) {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    onClick?.();
+  };
+
   return (
     <div
       data-testid="stock-pile"
-      className={`relative border-2 border-gray-600 touch-manipulation
+      role="button"
+      tabIndex={0}
+      aria-label={stockLabel(count)}
+      onKeyDown={handleKeyDown}
+      className={`relative border-2 border-gray-600 touch-manipulation focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-400
                  ${count > 0 ? "bg-gradient-to-br from-blue-800 to-blue-900 cursor-pointer hover:shadow-lg active:scale-95" : "bg-gray-800/50"}
                  flex items-center justify-center transition-all duration-150`}
       style={cardStyle}

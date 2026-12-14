@@ -9,6 +9,7 @@ import WinCascade from "./WinCascade";
 import { SUIT_SYMBOLS, FOUNDATION_SUITS } from "../game/constants";
 import { canStackOnFoundation } from "../game/Deck";
 import { CardLocation } from "../game/types";
+import { cardName, placeName } from "../game/labels";
 import { exportLogs, hasLogs } from "../game/PlayLogger";
 import { sound } from "../game/Sound";
 
@@ -51,6 +52,8 @@ export default function GameBoard() {
   const [soundOn, setSoundOn] = useState(sound.isEnabled());
   const [seedInput, setSeedInput] = useState("");
   const [copied, setCopied] = useState(false);
+  // Spoken by screen readers after keyboard selections and moves.
+  const [announcement, setAnnouncement] = useState("");
 
   const foundationCount = state.foundations.reduce((sum, p) => sum + p.length, 0);
   const standardScore = foundationCount * 10 + Math.max(0, 100 - state.moveCount);
@@ -104,6 +107,12 @@ export default function GameBoard() {
         e.target instanceof HTMLTextAreaElement
       )
         return;
+      if (e.key === "Escape" && selectedCard) {
+        e.preventDefault();
+        selectCard(null);
+        setAnnouncement("Selection cancelled.");
+        return;
+      }
       const key = e.key.toLowerCase();
       if (key === "u" && state.moveCount > 0) {
         e.preventDefault();
@@ -135,6 +144,8 @@ export default function GameBoard() {
   }, [
     isDemoMode,
     state.moveCount,
+    selectedCard,
+    selectCard,
     undo,
     redo,
     requestHint,
@@ -218,6 +229,96 @@ export default function GameBoard() {
     }
   };
 
+  // Keyboard play: Enter or Space on a card selects it; Enter or Space on another pile (or a
+  // card in it) then moves the selection there. Escape cancels. Uses the same store moves
+  // as clicking and dragging.
+  const describeSelection = (loc: CardLocation): string => {
+    if (loc.type === "waste") return cardName(state.waste[state.waste.length - 1]);
+    if (loc.type === "foundation") {
+      const pile = state.foundations[loc.index];
+      return cardName(pile[pile.length - 1]);
+    }
+    if (loc.type === "tableau") {
+      const pile = state.tableau[loc.pileIndex];
+      const below = pile.length - 1 - loc.cardIndex;
+      const name = cardName(pile[loc.cardIndex]);
+      if (below === 0) return name;
+      return `${name} and ${below === 1 ? "1 card" : `${below} cards`} on it`;
+    }
+    return "the stock";
+  };
+
+  const keyboardSelect = (loc: CardLocation) => {
+    sound.click();
+    selectCard(loc);
+    setAnnouncement(
+      `Selected ${describeSelection(loc)}. Move to a pile and press Enter to place it, or Escape to cancel.`,
+    );
+  };
+
+  const keyboardMoveTo = (to: CardLocation) => {
+    if (!selectedCard) return;
+    const from = selectedCard;
+    const name = describeSelection(from);
+    const before = useGameStore.getState().state.moveCount;
+    moveCard(from, to);
+    if (useGameStore.getState().state.moveCount > before) {
+      if (to.type === "foundation") sound.foundation();
+      else sound.move();
+      setAnnouncement(`Moved ${name} to ${placeName(to)}.`);
+    } else {
+      // Keep the card selected so the player can try another pile.
+      selectCard(from);
+      setAnnouncement(`${name} can't go on ${placeName(to)}. It is still selected.`);
+    }
+  };
+
+  const handleTableauKey = (pileIndex: number, cardIndex?: number) => {
+    if (isDemoMode) return;
+    const pile = state.tableau[pileIndex];
+    if (selectedCard) {
+      if (
+        selectedCard.type === "tableau" &&
+        selectedCard.pileIndex === pileIndex &&
+        selectedCard.cardIndex === cardIndex
+      ) {
+        selectCard(null);
+        setAnnouncement("Selection cancelled.");
+      } else {
+        keyboardMoveTo({ type: "tableau", pileIndex, cardIndex: 0 });
+      }
+      return;
+    }
+    // On the pile itself, pick up its top card.
+    const index = cardIndex ?? pile.length - 1;
+    if (index >= 0 && pile[index].faceUp)
+      keyboardSelect({ type: "tableau", pileIndex, cardIndex: index });
+  };
+
+  const handleFoundationKey = (index: number) => {
+    if (isDemoMode) return;
+    if (selectedCard) {
+      if (selectedCard.type === "foundation" && selectedCard.index === index) {
+        selectCard(null);
+        setAnnouncement("Selection cancelled.");
+      } else {
+        keyboardMoveTo({ type: "foundation", index });
+      }
+    } else if (state.foundations[index].length > 0) {
+      keyboardSelect({ type: "foundation", index });
+    }
+  };
+
+  const handleWasteKey = () => {
+    if (isDemoMode) return;
+    if (selectedCard?.type === "waste") {
+      selectCard(null);
+      setAnnouncement("Selection cancelled.");
+    } else if (state.waste.length > 0) {
+      keyboardSelect({ type: "waste" });
+    }
+  };
+
   const handleAutoComplete = () => {
     if (isDemoMode) return;
     sound.move();
@@ -273,6 +374,9 @@ export default function GameBoard() {
   return (
     <DragDropProvider>
       <div className="flex flex-col gap-3 sm:gap-6 p-2 sm:p-4 touch-manipulation">
+        <div role="status" data-testid="announcer" className="sr-only">
+          {announcement}
+        </div>
         <div className="flex flex-wrap justify-center gap-1.5 sm:gap-3">
           <button
             onClick={handleUndo}
@@ -446,6 +550,8 @@ export default function GameBoard() {
             cards={state.waste}
             onClick={handleWasteClick}
             onDoubleClick={handleWasteDoubleClick}
+            onActivate={handleWasteKey}
+            isSelected={selectedCard?.type === "waste"}
             isDropTarget={selectedCard?.type === "waste" && !isDemoMode}
             isHinted={hint?.from.type === "waste"}
           />
@@ -456,6 +562,8 @@ export default function GameBoard() {
               cards={foundation}
               index={index}
               onClick={() => handleFoundationClick(index)}
+              onActivate={() => handleFoundationKey(index)}
+              isSelected={selectedCard?.type === "foundation" && selectedCard.index === index}
               isDropTarget={selectedCard !== null && !isDemoMode}
               isHinted={hint?.to.type === "foundation" && hint.to.index === index}
               suitSymbol={
@@ -478,6 +586,13 @@ export default function GameBoard() {
               pileIndex={pileIndex}
               onCardClick={(cardIndex) => handleTableauClick(pileIndex, cardIndex)}
               onCardDoubleClick={(cardIndex) => handleTableauDoubleClick(pileIndex, cardIndex)}
+              onCardActivate={(cardIndex) => handleTableauKey(pileIndex, cardIndex)}
+              onActivate={() => handleTableauKey(pileIndex)}
+              selectedCardIndex={
+                selectedCard?.type === "tableau" && selectedCard.pileIndex === pileIndex
+                  ? selectedCard.cardIndex
+                  : undefined
+              }
               isDropTarget={selectedCard !== null && !isDemoMode}
               isHintSource={hint?.from.type === "tableau" && hint.from.pileIndex === pileIndex}
               isHintTarget={hint?.to.type === "tableau" && hint.to.pileIndex === pileIndex}

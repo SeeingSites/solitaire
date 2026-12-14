@@ -70,6 +70,8 @@ Controls: click / drag / double-click · Undo · Redo · Hint · Auto Complete �
 
 Keyboard: `U` Undo, `R` Redo, `H` Hint, `A` Auto Complete, `N` New Game, `D` Draw from stock.
 
+Keyboard and screen-reader play: `Tab` moves between the stock, piles and face-up cards, each with a spoken label (for example "7 of hearts, face up"). Press `Enter` or `Space` on a card to select it, then `Tab` to another pile (or a card in it) and press `Enter` or `Space` to move the card there. `Escape` cancels the selection.
+
 The deal seed is shown in the status bar — click it to copy. Enter a seed in the input below the status bar and click **Play Seed** to replay that exact layout.
 
 ## Card Art
