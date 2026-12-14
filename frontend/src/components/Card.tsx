@@ -41,12 +41,13 @@ const SUIT_MAP: Record<Suit, string> = {
   spades: "spades",
 };
 
-const CDN = "https://cdn.jsdelivr.net/gh/hayeah/playing-cards-assets@master/svg-cards";
+// Bundled in public/cards (see public/cards/README.md for source and license).
+const CARD_ART = "/cards";
 
 function getCardSvgUrl(rank: Rank, suit: Suit): string {
   const r = RANK_MAP[rank];
   const s = SUIT_MAP[suit];
-  return `${CDN}/${r}_of_${s}.svg`;
+  return `${CARD_ART}/${r}_of_${s}.svg`;
 }
 
 export default function Card({

@@ -41,10 +41,11 @@ const SUIT_MAP: Record<Suit, string> = {
   spades: "spades",
 };
 
-const CDN = "https://cdn.jsdelivr.net/gh/hayeah/playing-cards-assets@master/svg-cards";
+// Bundled in public/cards (see public/cards/README.md for source and license).
+const CARD_ART = "/cards";
 
 function getCardSvgUrl(rank: Rank, suit: Suit): string {
-  return `${CDN}/${RANK_MAP[rank]}_of_${SUIT_MAP[suit]}.svg`;
+  return `${CARD_ART}/${RANK_MAP[rank]}_of_${SUIT_MAP[suit]}.svg`;
 }
 
 function calculateCardPositions(state: SolitaireState): CascadeCard[] {
