@@ -50,4 +50,24 @@ test.describe("Game Initialization", () => {
     const total = await getTotalVisibleCards(page);
     expect(total).toBe(52);
   });
+
+  test("card faces load from the app itself, with no other host", async ({ page }) => {
+    // Refuse every request that leaves the app's own origin, as if offline.
+    const origin = new URL(page.url()).origin;
+    await page.route("**/*", (route) =>
+      new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
+    );
+    await page.reload();
+    await expectInitialState(page);
+
+    const faces = page.getByTestId("tableau-row").getByRole("img");
+    await expect(faces).toHaveCount(7);
+    for (const face of await faces.all()) {
+      const src = await face.evaluate((img: HTMLImageElement) => img.src);
+      expect(src.startsWith(`${origin}/cards/`)).toBe(true);
+      await expect
+        .poll(() => face.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+        .toBe(true);
+    }
+  });
 });

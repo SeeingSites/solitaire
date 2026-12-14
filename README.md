@@ -14,7 +14,7 @@ A polished Klondike Solitaire game built with React, TypeScript, and Vite.
 - **Seeded deals** — every game has a seed number. Click the seed to copy it, or enter a seed to replay that exact layout
 - Dark / light theme
 - Responsive design with improved mobile touch targets
-- **High-quality SVG card art** (public-domain / MIT, via jsDelivr CDN from [hayeah/playing-cards-assets](https://github.com/hayeah/playing-cards-assets))
+- **High-quality SVG card art** (public-domain / MIT, from [hayeah/playing-cards-assets](https://github.com/hayeah/playing-cards-assets), bundled with the app)
 - Move counter, live timer, and score
 - Web Audio sound effects with mute toggle
 - Win cascade celebration + stalemate detection
@@ -74,7 +74,7 @@ The deal seed is shown in the status bar — click it to copy. Enter a seed in t
 
 ## Card Art
 
-Card faces use high-quality SVGs from the public-domain vector playing cards project (processed and MIT-licensed by [hayeah/playing-cards-assets](https://github.com/hayeah/playing-cards-assets)), loaded via jsDelivr CDN.
+Card faces use high-quality SVGs from the public-domain vector playing cards project (processed and MIT-licensed by [hayeah/playing-cards-assets](https://github.com/hayeah/playing-cards-assets)), bundled in `frontend/public/cards` so the game needs no CDN and works offline. See `frontend/public/cards/README.md` for the exact upstream commit and license.
 
 ## License
 
