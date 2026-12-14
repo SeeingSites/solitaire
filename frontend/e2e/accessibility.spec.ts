@@ -183,7 +183,7 @@ test.describe("Keyboard play", () => {
     await page.keyboard.press("Enter");
     const cardButton = page.getByRole("button", { name: card.label, exact: true });
     await expect(cardButton).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("status")).toContainText("Selected");
+    await expect(page.getByTestId("announcer")).toContainText("Selected");
 
     // Move focus to the target pile and place the card there.
     await tabTo(page, target);
@@ -191,7 +191,7 @@ test.describe("Keyboard play", () => {
 
     await expect.poll(() => getMoveCount(page)).toBe(movesBefore + 1);
     const name = card.label.replace(", face up", "");
-    await expect(page.getByRole("status")).toContainText(`Moved ${name}`);
+    await expect(page.getByTestId("announcer")).toContainText(`Moved ${name}`);
     if (kind === "tableau") {
       await expect(tableauPile(page, targetIndex)).toHaveAttribute(
         "aria-label",

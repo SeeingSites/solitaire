@@ -374,7 +374,7 @@ export default function GameBoard() {
   return (
     <DragDropProvider>
       <div className="flex flex-col gap-3 sm:gap-6 p-2 sm:p-4 touch-manipulation">
-        <div role="status" className="sr-only">
+        <div role="status" data-testid="announcer" className="sr-only">
           {announcement}
         </div>
         <div className="flex flex-wrap justify-center gap-1.5 sm:gap-3">
