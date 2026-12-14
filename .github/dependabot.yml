@@ -21,3 +21,6 @@ updates:
       # eslint-plugin-react does not support ESLint 10 yet (peer eslint <=9).
       - dependency-name: "eslint"
         update-types: ["version-update:semver-major"]
+      # @eslint/js 10 requires ESLint 10, so hold it back with eslint.
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
