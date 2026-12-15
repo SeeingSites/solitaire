@@ -10,7 +10,7 @@ import { SUIT_SYMBOLS, FOUNDATION_SUITS } from "../game/constants";
 import { canStackOnFoundation } from "../game/Deck";
 import { CardLocation } from "../game/types";
 import { cardName, placeName } from "../game/labels";
-import { exportLogs, hasLogs } from "../game/PlayLogger";
+import { ENABLE_PLAY_LOGGING, exportLogs, hasLogs } from "../game/PlayLogger";
 import { sound } from "../game/Sound";
 
 const SPEED_OPTIONS = [
@@ -47,6 +47,7 @@ export default function GameBoard() {
     clearHint,
   } = useGameStore();
 
+  // Play logs exist only in development (npm run dev), so players never see Export Logs.
   const [logsExist, setLogsExist] = useState(hasLogs);
   const [seconds, setSeconds] = useState(0);
   const [soundOn, setSoundOn] = useState(sound.isEnabled());
@@ -70,6 +71,7 @@ export default function GameBoard() {
   const cascadePhase = !state.isComplete ? "idle" : cascadeDone ? "done" : "cascading";
 
   useEffect(() => {
+    if (!ENABLE_PLAY_LOGGING) return;
     const interval = setInterval(() => setLogsExist(hasLogs()), 2000);
     return () => clearInterval(interval);
   }, []);
@@ -507,7 +509,7 @@ export default function GameBoard() {
           {vegasRules && <span className="text-[10px] sm:text-xs text-amber-300">No Redeals</span>}
           {isDemoMode && <span className="text-purple-300 font-semibold">Demo Mode</span>}
           {hint && <span className="text-amber-300 font-semibold animate-pulse">Hint active</span>}
-          {logsExist && (
+          {ENABLE_PLAY_LOGGING && logsExist && (
             <button
               onClick={exportLogs}
               className="text-[10px] sm:text-xs text-gray-400 hover:text-gray-200 transition-colors"

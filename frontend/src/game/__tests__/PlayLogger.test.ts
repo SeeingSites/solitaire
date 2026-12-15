@@ -47,3 +47,25 @@ describe("PlayLogger", () => {
     expect(getLogs()).toEqual([]);
   });
 });
+
+describe("PlayLogger outside development", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+    localStorage.clear();
+  });
+
+  it("logs nothing and clears logs left by earlier builds", async () => {
+    localStorage.setItem("solitaire-play-logs", JSON.stringify([{ moveCount: 1 }]));
+    vi.stubEnv("DEV", false);
+    vi.resetModules();
+    const logger = await import("../PlayLogger");
+
+    expect(logger.ENABLE_PLAY_LOGGING).toBe(false);
+    expect(localStorage.getItem("solitaire-play-logs")).toBeNull();
+
+    logger.logMove(new KlondikeEngine().getState(), [], move);
+    expect(logger.getLogs()).toEqual([]);
+    expect(logger.hasLogs()).toBe(false);
+  });
+});
