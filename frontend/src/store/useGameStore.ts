@@ -3,6 +3,8 @@ import { SolitaireState, CardLocation } from "../game/types";
 import { KlondikeEngine } from "../game/Klondike";
 import { rolloutBestMove, findBestMove, hashState, MoveSimulator } from "../game/AI";
 import { logMove, newSession } from "../game/PlayLogger";
+import { GameStats, loadStats, recordGame, saveStats } from "../game/Stats";
+import { loadGame, saveGame } from "../game/SavedGame";
 
 type ScoringMode = "standard" | "vegas";
 type DrawCount = 1 | 3;
@@ -17,6 +19,11 @@ interface GameStore {
   vegasRules: boolean;
   dealSeed: number;
   hint: { from: CardLocation; to: CardLocation } | null;
+
+  // Player record. A deal the demo played never counts toward it.
+  stats: GameStats;
+  demoPlayed: boolean;
+  resultRecorded: boolean;
 
   // Demo mode
   isDemoMode: boolean;
@@ -338,7 +345,31 @@ function runDemoLoop(
 export const useGameStore = create<GameStore>((set, get) => {
   const initialDraw = loadDrawCount();
   const initialVegas = loadVegasRules();
-  const engine = new KlondikeEngine(initialDraw, initialVegas);
+  // Pick up the game in progress from the last visit, if there is one.
+  const saved = loadGame();
+  const engine = saved?.engine ?? new KlondikeEngine(initialDraw, initialVegas);
+  // The Draw and Rules buttons apply mid-game; the saved preferences are the newest choice.
+  engine.setDrawCount(initialDraw);
+  engine.setVegasRules(initialVegas);
+
+  /** Count a player win once per deal, the moment the last card reaches a foundation. */
+  const recordWinIfWon = () => {
+    const { engine, stats, demoPlayed, resultRecorded } = get();
+    if (demoPlayed || resultRecorded || !engine.isWon()) return;
+    const next = recordGame(stats, true);
+    saveStats(next);
+    set({ stats: next, resultRecorded: true });
+  };
+
+  /** Leaving a deal that has moves on it and wasn't won counts as a loss. */
+  const recordAbandonedGame = () => {
+    const { state, stats, demoPlayed, resultRecorded } = get();
+    if (demoPlayed || resultRecorded || state.moveCount === 0) return;
+    const next = recordGame(stats, false);
+    saveStats(next);
+    set({ stats: next, resultRecorded: true });
+  };
+
   return {
     engine,
     state: engine.getState(),
@@ -349,6 +380,9 @@ export const useGameStore = create<GameStore>((set, get) => {
     vegasRules: initialVegas,
     dealSeed: engine.getSeed(),
     hint: null,
+    stats: loadStats(),
+    demoPlayed: saved?.demoPlayed ?? false,
+    resultRecorded: saved?.resultRecorded ?? false,
     isDemoMode: false,
     isStalemate: false,
     wonByDemo: false,
@@ -363,6 +397,7 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     startGame: (seed?: number) => {
       clearDemoTimer();
+      recordAbandonedGame();
       newSession();
       const { drawCount, vegasRules } = get();
       const engine = new KlondikeEngine(drawCount, vegasRules, seed);
@@ -382,6 +417,8 @@ export const useGameStore = create<GameStore>((set, get) => {
         stockReshuffles: 0,
         foundationCountAtLastReshuffle: 0,
         demoMoveCount: 0,
+        demoPlayed: false,
+        resultRecorded: false,
       });
     },
 
@@ -397,12 +434,14 @@ export const useGameStore = create<GameStore>((set, get) => {
       const legalMoves = engine.findLegalMoves();
       if (engine.moveCard(from, to)) logMove(preState, legalMoves, { from, to });
       set({ state: engine.getState(), selectedCard: null, hint: null });
+      recordWinIfWon();
     },
 
     autoComplete: () => {
       const { engine } = get();
       engine.autoComplete();
       set({ state: engine.getState(), selectedCard: null, hint: null });
+      recordWinIfWon();
     },
 
     undo: () => {
@@ -415,10 +454,12 @@ export const useGameStore = create<GameStore>((set, get) => {
       const { engine } = get();
       engine.redo();
       set({ state: engine.getState(), selectedCard: null, hint: null });
+      recordWinIfWon();
     },
 
     reset: () => {
       clearDemoTimer();
+      recordAbandonedGame();
       const { drawCount, vegasRules } = get();
       const engine = new KlondikeEngine(drawCount, vegasRules);
       set({
@@ -437,6 +478,8 @@ export const useGameStore = create<GameStore>((set, get) => {
         stockReshuffles: 0,
         foundationCountAtLastReshuffle: 0,
         demoMoveCount: 0,
+        demoPlayed: false,
+        resultRecorded: false,
       });
     },
 
@@ -511,6 +554,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       const state = get().engine.getState();
       set({
         isDemoMode: true,
+        demoPlayed: true,
         isStalemate: false,
         wonByDemo: false,
         hint: null,
@@ -541,4 +585,23 @@ export const useGameStore = create<GameStore>((set, get) => {
       set({ theme: newTheme });
     },
   };
+});
+
+// Save the game after every change to it, so a reload picks up where the player
+// left off. While the demo plays, wait until it stops instead of saving each step.
+useGameStore.subscribe((current, previous) => {
+  if (current.isDemoMode) return;
+  if (
+    current.state === previous.state &&
+    current.engine === previous.engine &&
+    current.isDemoMode === previous.isDemoMode &&
+    current.demoPlayed === previous.demoPlayed &&
+    current.resultRecorded === previous.resultRecorded
+  )
+    return;
+  saveGame({
+    engine: current.engine,
+    demoPlayed: current.demoPlayed,
+    resultRecorded: current.resultRecorded,
+  });
 });
