@@ -1,6 +1,22 @@
 import { SolitaireEngine, SolitaireState, Card, CardLocation, MoveRecord } from "./types";
 import { createDeck, shuffleDeck, canStackOnTableau, canStackOnFoundation } from "./Deck";
-import { FOUNDATION_SUITS } from "./constants";
+import { FOUNDATION_SUITS, SUITS, RANKS } from "./constants";
+
+/** Everything needed to rebuild an engine mid-game, undo history included. JSON-safe. */
+export interface EngineSnapshot {
+  version: 1;
+  seed: number;
+  drawCount: 1 | 3;
+  vegasRules: boolean;
+  stock: Card[];
+  waste: Card[];
+  foundations: Card[][];
+  tableau: Card[][];
+  history: MoveRecord[];
+  future: MoveRecord[];
+  moveCount: number;
+  lastActionLog: string[];
+}
 
 export class KlondikeEngine implements SolitaireEngine {
   variant = "klondike" as const;
@@ -67,6 +83,45 @@ export class KlondikeEngine implements SolitaireEngine {
     }
 
     this.log(`Game started (seed ${this.seed})`);
+  }
+
+  /** A deep, JSON-safe copy of the whole game, for saving it between visits. */
+  toSnapshot(): EngineSnapshot {
+    const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+    return {
+      version: 1,
+      seed: this.seed,
+      drawCount: this.drawCount,
+      vegasRules: this.vegasRules,
+      stock: copy(this.stock),
+      waste: copy(this.waste),
+      foundations: copy(this.foundations),
+      tableau: copy(this.tableau),
+      history: copy(this.history),
+      future: copy(this.future),
+      moveCount: this.moveCount,
+      lastActionLog: [...this.lastActionLog],
+    };
+  }
+
+  /**
+   * Rebuild an engine from a saved snapshot. Returns null for anything that is
+   * not a well-formed game (old format, hand-edited, truncated), so a bad save
+   * can only ever cost the saved game, never break the app.
+   */
+  static fromSnapshot(data: unknown): KlondikeEngine | null {
+    if (!isSnapshot(data)) return null;
+    const engine = new KlondikeEngine(data.drawCount, data.vegasRules, data.seed);
+    const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+    engine.stock = copy(data.stock);
+    engine.waste = copy(data.waste);
+    engine.foundations = copy(data.foundations);
+    engine.tableau = copy(data.tableau);
+    engine.history = copy(data.history);
+    engine.future = copy(data.future);
+    engine.moveCount = data.moveCount;
+    engine.lastActionLog = [...data.lastActionLog];
+    return engine;
   }
 
   getState(): SolitaireState {
@@ -527,4 +582,81 @@ export class KlondikeEngine implements SolitaireEngine {
       this.lastActionLog.pop();
     }
   }
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isCard(value: unknown): value is Card {
+  return (
+    isObject(value) &&
+    typeof value.id === "string" &&
+    typeof value.faceUp === "boolean" &&
+    (SUITS as readonly unknown[]).includes(value.suit) &&
+    (RANKS as readonly unknown[]).includes(value.rank)
+  );
+}
+
+function isCardList(value: unknown): value is Card[] {
+  return Array.isArray(value) && value.every(isCard);
+}
+
+function isPileList(value: unknown, length: number): value is Card[][] {
+  return Array.isArray(value) && value.length === length && value.every(isCardList);
+}
+
+function isIndex(value: unknown, size: number): boolean {
+  return Number.isInteger(value) && (value as number) >= 0 && (value as number) < size;
+}
+
+function isLocation(value: unknown): value is CardLocation {
+  if (!isObject(value)) return false;
+  switch (value.type) {
+    case "stock":
+    case "waste":
+      return true;
+    case "foundation":
+      return isIndex(value.index, 4);
+    case "tableau":
+      return isIndex(value.pileIndex, 7) && isIndex(value.cardIndex, 52);
+    default:
+      return false;
+  }
+}
+
+function isMoveRecord(value: unknown): value is MoveRecord {
+  return (
+    isObject(value) &&
+    isCard(value.card) &&
+    isLocation(value.from) &&
+    isLocation(value.to) &&
+    isIndex(value.cardCount, 53) &&
+    (value.flippedCard === undefined || isCard(value.flippedCard)) &&
+    (value.reshuffled === undefined || typeof value.reshuffled === "boolean")
+  );
+}
+
+function isSnapshot(value: unknown): value is EngineSnapshot {
+  if (!isObject(value) || value.version !== 1) return false;
+  if (!Number.isInteger(value.seed)) return false;
+  if (value.drawCount !== 1 && value.drawCount !== 3) return false;
+  if (typeof value.vegasRules !== "boolean") return false;
+  if (!isCardList(value.stock) || !isCardList(value.waste)) return false;
+  if (!isPileList(value.foundations, 4) || !isPileList(value.tableau, 7)) return false;
+  if (!Array.isArray(value.history) || !value.history.every(isMoveRecord)) return false;
+  if (!Array.isArray(value.future) || !value.future.every(isMoveRecord)) return false;
+  if (!Array.isArray(value.lastActionLog)) return false;
+  if (!value.lastActionLog.every((line) => typeof line === "string")) return false;
+  if (!Number.isInteger(value.moveCount) || (value.moveCount as number) < 0) return false;
+
+  // Exactly one of each of the 52 cards, wherever they are.
+  const cards = [
+    ...value.stock,
+    ...value.waste,
+    ...value.foundations.flat(),
+    ...value.tableau.flat(),
+  ];
+  if (cards.length !== 52) return false;
+  return new Set(cards.map((card) => `${card.suit}-${card.rank}`)).size === 52;
 }

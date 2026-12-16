@@ -12,6 +12,7 @@ import { CardLocation } from "../game/types";
 import { cardName, placeName } from "../game/labels";
 import { exportLogs, hasLogs } from "../game/PlayLogger";
 import { sound } from "../game/Sound";
+import { winRate } from "../game/Stats";
 
 const SPEED_OPTIONS = [
   { label: "Slow", value: 1000 },
@@ -45,6 +46,8 @@ export default function GameBoard() {
     hint,
     requestHint,
     clearHint,
+    stats,
+    demoPlayed,
   } = useGameStore();
 
   const [logsExist, setLogsExist] = useState(hasLogs);
@@ -613,7 +616,28 @@ export default function GameBoard() {
                 Time: {mins}:{secs} · Score: {score}
                 {vegasRules ? " (Vegas)" : ""}
               </p>
-              <p className="text-amber-200 text-sm mb-6">Seed: {dealSeed}</p>
+              <p className="text-amber-200 text-sm mb-4">Seed: {dealSeed}</p>
+              <dl data-testid="win-stats" className="grid grid-cols-4 gap-2 mb-2 text-white">
+                {[
+                  { label: "Played", value: stats.played },
+                  { label: "Win %", value: winRate(stats) },
+                  { label: "Streak", value: stats.currentStreak },
+                  { label: "Best", value: stats.bestStreak },
+                ].map(({ label, value }) => (
+                  <div
+                    key={label}
+                    className="flex flex-col-reverse rounded-xl bg-amber-800/40 py-2"
+                  >
+                    <dt className="text-xs text-amber-100/90">{label}</dt>
+                    <dd className="text-2xl font-bold">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="text-amber-100/80 text-xs mb-6">
+                {demoPlayed
+                  ? "The demo played this deal, so it doesn't count toward your record."
+                  : `${stats.won} won of ${stats.played} played`}
+              </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center">
                 <button
                   onClick={() => handleNewGame()}
