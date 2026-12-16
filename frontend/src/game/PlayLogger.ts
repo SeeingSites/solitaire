@@ -1,7 +1,12 @@
 import { CardLocation, SolitaireState } from "./types";
 import { hashState } from "./AI";
 
-export const ENABLE_PLAY_LOGGING = true;
+/**
+ * Move logging is a development tool for studying play and tuning the AI. It
+ * stays off in the build players get: it rewrote up to MAX_LOG_ENTRIES entries
+ * in localStorage on every move, and the logs are of no use to a player.
+ */
+export const ENABLE_PLAY_LOGGING: boolean = import.meta.env.DEV;
 
 const STORAGE_KEY = "solitaire-play-logs";
 
@@ -142,6 +147,7 @@ export function clearLogs(): void {
 
 /** Cheap check (no parse): GameBoard polls this every 2s. */
 export function hasLogs(): boolean {
+  if (!ENABLE_PLAY_LOGGING) return false;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     return raw !== null && raw !== "[]";
@@ -149,3 +155,6 @@ export function hasLogs(): boolean {
     return false;
   }
 }
+
+// Earlier builds logged for players too; free the space those logs still take.
+if (!ENABLE_PLAY_LOGGING) clearLogs();
