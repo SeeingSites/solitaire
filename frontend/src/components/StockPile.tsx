@@ -31,7 +31,7 @@ export default function StockPile({ count, onClick }: StockPileProps) {
       tabIndex={0}
       aria-label={stockLabel(count)}
       onKeyDown={handleKeyDown}
-      className={`relative border-2 border-gray-600 touch-manipulation focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-400
+      className={`relative border-2 border-gray-600 touch-manipulation focus:outline-hidden focus-visible:ring-4 focus-visible:ring-sky-400
                  ${count > 0 ? "bg-gradient-to-br from-blue-800 to-blue-900 cursor-pointer hover:shadow-lg active:scale-95" : "bg-gray-800/50"}
                  flex items-center justify-center transition-all duration-150`}
       style={cardStyle}
@@ -40,7 +40,7 @@ export default function StockPile({ count, onClick }: StockPileProps) {
       {count > 0 ? (
         <>
           <div
-            className="rounded border border-blue-600 flex items-center justify-center"
+            className="rounded-sm border border-blue-600 flex items-center justify-center"
             style={innerStyle}
           >
             <span className="text-blue-400" style={{ fontSize: "var(--card-font-center)" }}>

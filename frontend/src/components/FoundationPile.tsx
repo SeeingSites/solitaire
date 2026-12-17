@@ -53,7 +53,7 @@ export default function FoundationPile({
       aria-label={foundationLabel(index, cards)}
       onKeyDown={handleKeyDown}
       data-count={cards.length}
-      className={`relative rounded-lg border-2 border-dashed touch-manipulation focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-400
+      className={`relative rounded-lg border-2 border-dashed touch-manipulation focus:outline-hidden focus-visible:ring-4 focus-visible:ring-sky-400
                  ${isHinted ? "border-amber-400 bg-amber-400/20 shadow-lg shadow-amber-400/40 animate-pulse" : ""}
                  ${isActive && !isHinted ? "border-green-500 bg-green-500/10" : ""}
                  ${!isActive && !isHinted ? "border-gray-600 bg-gray-800/50" : ""}
