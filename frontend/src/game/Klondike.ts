@@ -1,6 +1,22 @@
 import { SolitaireEngine, SolitaireState, Card, CardLocation, MoveRecord } from "./types";
 import { createDeck, shuffleDeck, canStackOnTableau, canStackOnFoundation } from "./Deck";
-import { FOUNDATION_SUITS } from "./constants";
+import { FOUNDATION_SUITS, SUITS, RANKS } from "./constants";
+
+/** Everything needed to rebuild an engine mid-game, undo history included. JSON-safe. */
+export interface EngineSnapshot {
+  version: 1;
+  seed: number;
+  drawCount: 1 | 3;
+  vegasRules: boolean;
+  stock: Card[];
+  waste: Card[];
+  foundations: Card[][];
+  tableau: Card[][];
+  history: MoveRecord[];
+  future: MoveRecord[];
+  moveCount: number;
+  lastActionLog: string[];
+}
 
 export class KlondikeEngine implements SolitaireEngine {
   variant = "klondike" as const;
@@ -13,13 +29,40 @@ export class KlondikeEngine implements SolitaireEngine {
   private future: MoveRecord[] = [];
   private moveCount = 0;
   private lastActionLog: string[] = [];
+  private drawCount: 1 | 3 = 1;
+  private vegasRules = false;
+  private seed: number;
 
-  constructor() {
+  constructor(drawCount: 1 | 3 = 1, vegasRules = false, seed?: number) {
+    this.drawCount = drawCount;
+    this.vegasRules = vegasRules;
+    this.seed = seed ?? Math.floor(Math.random() * 1_000_000_000);
     this.initGame();
   }
 
-  initGame(): void {
-    this.stock = shuffleDeck(createDeck());
+  getSeed(): number {
+    return this.seed;
+  }
+
+  setDrawCount(count: 1 | 3): void {
+    this.drawCount = count;
+  }
+
+  getDrawCount(): 1 | 3 {
+    return this.drawCount;
+  }
+
+  setVegasRules(enabled: boolean): void {
+    this.vegasRules = enabled;
+  }
+
+  getVegasRules(): boolean {
+    return this.vegasRules;
+  }
+
+  initGame(seed?: number): void {
+    if (seed !== undefined) this.seed = seed;
+    this.stock = shuffleDeck(createDeck(), this.seed);
     this.waste = [];
     this.foundations = [[], [], [], []];
     this.tableau = [[], [], [], [], [], [], []];
@@ -39,7 +82,46 @@ export class KlondikeEngine implements SolitaireEngine {
       }
     }
 
-    this.log("Game started");
+    this.log(`Game started (seed ${this.seed})`);
+  }
+
+  /** A deep, JSON-safe copy of the whole game, for saving it between visits. */
+  toSnapshot(): EngineSnapshot {
+    const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+    return {
+      version: 1,
+      seed: this.seed,
+      drawCount: this.drawCount,
+      vegasRules: this.vegasRules,
+      stock: copy(this.stock),
+      waste: copy(this.waste),
+      foundations: copy(this.foundations),
+      tableau: copy(this.tableau),
+      history: copy(this.history),
+      future: copy(this.future),
+      moveCount: this.moveCount,
+      lastActionLog: [...this.lastActionLog],
+    };
+  }
+
+  /**
+   * Rebuild an engine from a saved snapshot. Returns null for anything that is
+   * not a well-formed game (old format, hand-edited, truncated), so a bad save
+   * can only ever cost the saved game, never break the app.
+   */
+  static fromSnapshot(data: unknown): KlondikeEngine | null {
+    if (!isSnapshot(data)) return null;
+    const engine = new KlondikeEngine(data.drawCount, data.vegasRules, data.seed);
+    const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+    engine.stock = copy(data.stock);
+    engine.waste = copy(data.waste);
+    engine.foundations = copy(data.foundations);
+    engine.tableau = copy(data.tableau);
+    engine.history = copy(data.history);
+    engine.future = copy(data.future);
+    engine.moveCount = data.moveCount;
+    engine.lastActionLog = [...data.lastActionLog];
+    return engine;
   }
 
   getState(): SolitaireState {
@@ -63,9 +145,12 @@ export class KlondikeEngine implements SolitaireEngine {
     return true;
   }
 
-  /** Draw one card (recycling the waste first if the stock is empty). */
+  /** Draw up to drawCount cards. In Vegas rules, waste is never recycled. */
   private applyDraw(): MoveRecord | null {
     if (this.stock.length === 0 && this.waste.length === 0) return null;
+
+    // Vegas: no redeals — once stock is empty you cannot recycle waste
+    if (this.vegasRules && this.stock.length === 0) return null;
 
     const reshuffled = this.stock.length === 0;
     if (reshuffled) {
@@ -74,23 +159,39 @@ export class KlondikeEngine implements SolitaireEngine {
       this.log("Reshuffled waste into stock");
     }
 
-    const card = this.stock.pop()!;
-    card.faceUp = true;
-    this.waste.push(card);
-    this.log(`Drew ${card.rank}${card.suit[0].toUpperCase()}`);
+    const drawn: Card[] = [];
+    const toDraw = Math.min(this.drawCount, this.stock.length);
+    for (let i = 0; i < toDraw; i++) {
+      const card = this.stock.pop()!;
+      card.faceUp = true;
+      this.waste.push(card);
+      drawn.push({ ...card });
+    }
+
+    if (drawn.length === 0) return null;
+
+    this.log(`Drew ${drawn.length} card${drawn.length > 1 ? "s" : ""}`);
     return {
-      card: { ...card },
+      card: drawn[drawn.length - 1],
       from: { type: "stock" },
       to: { type: "waste" },
-      cardCount: 1,
+      cardCount: drawn.length,
       ...(reshuffled && { reshuffled: true }),
     };
   }
 
   private undoDraw(move: MoveRecord): void {
-    const card = this.waste.pop()!;
-    card.faceUp = false;
-    this.stock.push(card);
+    const count = move.cardCount || 1;
+    const returned: Card[] = [];
+    for (let i = 0; i < count; i++) {
+      if (this.waste.length === 0) break;
+      const card = this.waste.pop()!;
+      card.faceUp = false;
+      returned.push(card);
+    }
+    for (let i = returned.length - 1; i >= 0; i--) {
+      this.stock.push(returned[i]);
+    }
     if (move.reshuffled) {
       this.waste = this.stock.reverse().map((c) => ({ ...c, faceUp: true }));
       this.stock = [];
@@ -105,7 +206,6 @@ export class KlondikeEngine implements SolitaireEngine {
 
     if (!this.isValidMove(card, to)) return false;
 
-    // Record move for undo
     const move: MoveRecord = {
       card: { ...card },
       from: { ...from },
@@ -113,13 +213,9 @@ export class KlondikeEngine implements SolitaireEngine {
       cardCount: cards.length,
     };
 
-    // Remove cards from source
     this.removeCardsFromLocation(from, cards.length);
-
-    // Add cards to destination
     this.addCardsToLocation(to, cards);
 
-    // Flip top card of tableau if needed
     if (from.type === "tableau") {
       const sourcePile = this.tableau[from.pileIndex];
       if (sourcePile.length > 0) {
@@ -143,7 +239,6 @@ export class KlondikeEngine implements SolitaireEngine {
     while (moved) {
       moved = false;
 
-      // Check waste pile
       if (this.waste.length > 0) {
         const card = this.waste[this.waste.length - 1];
         for (let i = 0; i < 4; i++) {
@@ -155,7 +250,6 @@ export class KlondikeEngine implements SolitaireEngine {
         }
       }
 
-      // Check tableau piles
       for (let i = 0; i < 7; i++) {
         const pile = this.tableau[i];
         if (pile.length > 0) {
@@ -177,7 +271,6 @@ export class KlondikeEngine implements SolitaireEngine {
   }
 
   canAutoComplete(): boolean {
-    // Check if any card can be moved to foundation
     if (this.waste.length > 0) {
       const card = this.waste[this.waste.length - 1];
       for (let i = 0; i < 4; i++) {
@@ -208,19 +301,16 @@ export class KlondikeEngine implements SolitaireEngine {
   findLegalMoves(): Array<{ from: CardLocation; to: CardLocation }> {
     const moves: Array<{ from: CardLocation; to: CardLocation }> = [];
 
-    // Check waste → foundation and waste → tableau
     if (this.waste.length > 0) {
       const wasteCard = this.waste[this.waste.length - 1];
       const from: CardLocation = { type: "waste" };
 
-      // Waste → foundation
       for (let i = 0; i < 4; i++) {
         if (this.isValidMove(wasteCard, { type: "foundation", index: i })) {
           moves.push({ from, to: { type: "foundation", index: i } });
         }
       }
 
-      // Waste → tableau
       for (let i = 0; i < 7; i++) {
         if (this.isValidMove(wasteCard, { type: "tableau", pileIndex: i, cardIndex: 0 })) {
           moves.push({ from, to: { type: "tableau", pileIndex: i, cardIndex: 0 } });
@@ -228,10 +318,8 @@ export class KlondikeEngine implements SolitaireEngine {
       }
     }
 
-    // Check each tableau pile
     for (let i = 0; i < 7; i++) {
       const pile = this.tableau[i];
-      // Find the first face-up card in this pile
       let firstFaceUp = -1;
       for (let j = 0; j < pile.length; j++) {
         if (pile[j].faceUp) {
@@ -242,7 +330,6 @@ export class KlondikeEngine implements SolitaireEngine {
 
       if (firstFaceUp === -1) continue;
 
-      // Tableau pile → foundation (only top card can go to foundation)
       const topCard = pile[pile.length - 1];
       for (let f = 0; f < 4; f++) {
         if (this.isValidMove(topCard, { type: "foundation", index: f })) {
@@ -253,15 +340,11 @@ export class KlondikeEngine implements SolitaireEngine {
         }
       }
 
-      // Tableau pile → other tableau piles (support multi-card subsequences)
-      // For each face-up card position, check if cards from there to end form a valid descending sequence
       for (let cardIdx = firstFaceUp; cardIdx < pile.length; cardIdx++) {
         const movingCard = pile[cardIdx];
 
-        // Check if cards from cardIdx to end form a valid alternating-color descending sequence
         if (!this.isValidSubsequence(pile, cardIdx)) continue;
 
-        // Try moving this subsequence to each other tableau pile
         for (let j = 0; j < 7; j++) {
           if (i === j) continue;
           if (this.isValidMove(movingCard, { type: "tableau", pileIndex: j, cardIndex: 0 })) {
@@ -277,7 +360,6 @@ export class KlondikeEngine implements SolitaireEngine {
     return moves;
   }
 
-  // Check if cards from startIdx to end of pile form a valid descending alternating-color sequence
   private isValidSubsequence(pile: Card[], startIdx: number): boolean {
     for (let k = startIdx + 1; k < pile.length; k++) {
       if (!canStackOnTableau(pile[k], pile[k - 1])) {
@@ -304,10 +386,8 @@ export class KlondikeEngine implements SolitaireEngine {
       return true;
     }
 
-    // Get the cards from the destination before removing them (for multi-card support)
     const movedCards = this.getLastNCardsFromLocation(move.to, move.cardCount);
 
-    // Remove cards from destination (always from the end, since cards are pushed to the end)
     switch (move.to.type) {
       case "stock":
         this.stock.splice(this.stock.length - move.cardCount, move.cardCount);
@@ -329,9 +409,7 @@ export class KlondikeEngine implements SolitaireEngine {
         break;
     }
 
-    // Add cards back to source in correct order
     if (move.from.type === "tableau") {
-      // For tableau, insert all cards at the original position
       this.tableau[move.from.pileIndex].splice(move.from.cardIndex, 0, ...movedCards);
     } else if (move.from.type === "foundation") {
       this.foundations[move.from.index].push(...movedCards);
@@ -339,7 +417,6 @@ export class KlondikeEngine implements SolitaireEngine {
       this.waste.push(...movedCards);
     }
 
-    // Unflip card if one was flipped
     if (move.flippedCard && move.from.type === "tableau") {
       const sourcePile = this.tableau[move.from.pileIndex];
       const flipIndex = move.from.cardIndex - 1;
@@ -368,17 +445,12 @@ export class KlondikeEngine implements SolitaireEngine {
       return true;
     }
 
-    // Get cards from source
     const cards = this.getCardsAtLocation(move.from);
     if (!cards || cards.length === 0) return false;
 
-    // Remove from source (handle multi-card moves)
     this.removeCardsFromLocation(move.from, move.cardCount);
-
-    // Add to destination
     this.addCardsToLocation(move.to, cards);
 
-    // Flip card if needed
     if (move.from.type === "tableau") {
       const sourcePile = this.tableau[move.from.pileIndex];
       if (sourcePile.length > 0) {
@@ -510,4 +582,81 @@ export class KlondikeEngine implements SolitaireEngine {
       this.lastActionLog.pop();
     }
   }
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isCard(value: unknown): value is Card {
+  return (
+    isObject(value) &&
+    typeof value.id === "string" &&
+    typeof value.faceUp === "boolean" &&
+    (SUITS as readonly unknown[]).includes(value.suit) &&
+    (RANKS as readonly unknown[]).includes(value.rank)
+  );
+}
+
+function isCardList(value: unknown): value is Card[] {
+  return Array.isArray(value) && value.every(isCard);
+}
+
+function isPileList(value: unknown, length: number): value is Card[][] {
+  return Array.isArray(value) && value.length === length && value.every(isCardList);
+}
+
+function isIndex(value: unknown, size: number): boolean {
+  return Number.isInteger(value) && (value as number) >= 0 && (value as number) < size;
+}
+
+function isLocation(value: unknown): value is CardLocation {
+  if (!isObject(value)) return false;
+  switch (value.type) {
+    case "stock":
+    case "waste":
+      return true;
+    case "foundation":
+      return isIndex(value.index, 4);
+    case "tableau":
+      return isIndex(value.pileIndex, 7) && isIndex(value.cardIndex, 52);
+    default:
+      return false;
+  }
+}
+
+function isMoveRecord(value: unknown): value is MoveRecord {
+  return (
+    isObject(value) &&
+    isCard(value.card) &&
+    isLocation(value.from) &&
+    isLocation(value.to) &&
+    isIndex(value.cardCount, 53) &&
+    (value.flippedCard === undefined || isCard(value.flippedCard)) &&
+    (value.reshuffled === undefined || typeof value.reshuffled === "boolean")
+  );
+}
+
+function isSnapshot(value: unknown): value is EngineSnapshot {
+  if (!isObject(value) || value.version !== 1) return false;
+  if (!Number.isInteger(value.seed)) return false;
+  if (value.drawCount !== 1 && value.drawCount !== 3) return false;
+  if (typeof value.vegasRules !== "boolean") return false;
+  if (!isCardList(value.stock) || !isCardList(value.waste)) return false;
+  if (!isPileList(value.foundations, 4) || !isPileList(value.tableau, 7)) return false;
+  if (!Array.isArray(value.history) || !value.history.every(isMoveRecord)) return false;
+  if (!Array.isArray(value.future) || !value.future.every(isMoveRecord)) return false;
+  if (!Array.isArray(value.lastActionLog)) return false;
+  if (!value.lastActionLog.every((line) => typeof line === "string")) return false;
+  if (!Number.isInteger(value.moveCount) || (value.moveCount as number) < 0) return false;
+
+  // Exactly one of each of the 52 cards, wherever they are.
+  const cards = [
+    ...value.stock,
+    ...value.waste,
+    ...value.foundations.flat(),
+    ...value.tableau.flat(),
+  ];
+  if (cards.length !== 52) return false;
+  return new Set(cards.map((card) => `${card.suit}-${card.rank}`)).size === 52;
 }

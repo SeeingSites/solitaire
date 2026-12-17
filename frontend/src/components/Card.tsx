@@ -1,26 +1,17 @@
 import { useDraggable } from "@dnd-kit/core";
-import { Card as CardType, Suit } from "../game/types";
-import { SUIT_SYMBOLS } from "../game/constants";
-import { isRed } from "../game/Deck";
+import { Card as CardType, Suit, Rank } from "../game/types";
+import { faceUpCardLabel } from "../game/labels";
 
 interface CardProps {
   card: CardType;
   draggableId?: string;
   onClick?: () => void;
   onDoubleClick?: () => void;
+  /** Called when the card is activated from the keyboard with Enter or Space. */
+  onActivate?: () => void;
+  /** The card is picked up for a click or keyboard move. */
+  isSelected?: boolean;
   className?: string;
-}
-
-function getRankDisplay(rank: string): string {
-  return rank;
-}
-
-function getSuitColor(suit: Suit): string {
-  return isRed(suit) ? "text-card-red" : "text-card-black";
-}
-
-function getSuitSymbol(suit: Suit): string {
-  return SUIT_SYMBOLS[suit];
 }
 
 const cardStyle = {
@@ -32,21 +23,45 @@ const cardStyle = {
   overflow: "hidden",
 } as React.CSSProperties;
 
-const innerStyle = {
-  width: "calc(var(--card-w) - var(--card-border) * 2 - 4px)",
-  height: "calc(var(--card-h) - var(--card-border) * 2 - 4px)",
-  borderRadius: "calc(var(--card-radius) - 2px)",
+const RANK_MAP: Record<Rank, string> = {
+  A: "ace",
+  "2": "2",
+  "3": "3",
+  "4": "4",
+  "5": "5",
+  "6": "6",
+  "7": "7",
+  "8": "8",
+  "9": "9",
+  "10": "10",
+  J: "jack",
+  Q: "queen",
+  K: "king",
 };
 
-const fontRank = { fontSize: "var(--card-font-rank)" };
-const fontSuit = { fontSize: "var(--card-font-suit)" };
-const fontCenter = { fontSize: "var(--card-font-center)" };
+const SUIT_MAP: Record<Suit, string> = {
+  hearts: "hearts",
+  diamonds: "diamonds",
+  clubs: "clubs",
+  spades: "spades",
+};
+
+// Bundled in public/cards (see public/cards/README.md for source and license).
+const CARD_ART = "/cards";
+
+function getCardSvgUrl(rank: Rank, suit: Suit): string {
+  const r = RANK_MAP[rank];
+  const s = SUIT_MAP[suit];
+  return `${CARD_ART}/${r}_of_${s}.svg`;
+}
 
 export default function Card({
   card,
   draggableId,
   onClick,
   onDoubleClick,
+  onActivate,
+  isSelected = false,
   className = "",
 }: CardProps) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -54,66 +69,59 @@ export default function Card({
     disabled: !card.faceUp,
   });
 
-  const style = isDragging ? { opacity: 0.4, zIndex: 100 } : {};
+  const style = isDragging
+    ? { opacity: 0.45, zIndex: 100, transform: "scale(1.05) rotate(1.5deg)" }
+    : {};
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!onActivate || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    onActivate();
+  };
 
   if (!card.faceUp) {
+    // Not focusable; the pile's label says how many cards are face down.
     return (
       <div
-        className={`card-back bg-gradient-to-br from-blue-800 to-blue-900
-                   border-blue-700 shadow-lg flex items-center justify-center
-                   ${className}`}
+        aria-hidden="true"
+        className={`card-back border-blue-800 shadow-xl flex items-center justify-center ${className}`}
         style={cardStyle}
         onClick={onClick}
         onDoubleClick={onDoubleClick}
       >
-        <div
-          className="rounded border border-blue-600 flex items-center justify-center"
-          style={innerStyle}
-        >
-          <span className="text-blue-400" style={fontCenter}>
-            ♠
-          </span>
+        <div className="rounded border-2 border-blue-500/60 flex items-center justify-center bg-blue-900/40 w-[calc(100%-10px)] h-[calc(100%-10px)]">
+          <span className="text-blue-300 font-bold text-2xl sm:text-3xl">♠</span>
         </div>
       </div>
     );
   }
 
+  const svgUrl = getCardSvgUrl(card.rank, card.suit);
+
   return (
     <div
       ref={setNodeRef}
-      className={`card bg-white border-gray-300 shadow-lg
-                 flex flex-col justify-between cursor-grab active:cursor-grabbing select-none
-                 ${isDragging ? "shadow-2xl scale-105" : "hover:shadow-xl hover:-translate-y-1"}
+      className={`card bg-white border-gray-200 shadow-xl cursor-grab active:cursor-grabbing select-none relative overflow-hidden
+                 ${isDragging ? "shadow-2xl" : "hover:shadow-2xl"}
+                 ${isSelected ? "ring-4 ring-yellow-300" : ""}
+                 focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-400
                  transition-all duration-150 ${className}`}
       style={{ ...cardStyle, ...style } as React.CSSProperties}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
       {...listeners}
       {...attributes}
+      aria-label={faceUpCardLabel(card)}
+      aria-pressed={isSelected}
+      onKeyDown={handleKeyDown}
     >
-      <div
-        className={`flex flex-col items-start leading-none ${getSuitColor(card.suit)}`}
-        style={{ padding: "var(--card-pad)" }}
-      >
-        <span className="font-bold" style={fontRank}>
-          {getRankDisplay(card.rank)}
-        </span>
-        <span style={fontSuit}>{getSuitSymbol(card.suit)}</span>
-      </div>
-
-      <div className={`flex-1 flex items-center justify-center ${getSuitColor(card.suit)}`}>
-        <span style={fontCenter}>{getSuitSymbol(card.suit)}</span>
-      </div>
-
-      <div
-        className={`flex flex-col items-end rotate-180 leading-none ${getSuitColor(card.suit)}`}
-        style={{ padding: "var(--card-pad)" }}
-      >
-        <span className="font-bold" style={fontRank}>
-          {getRankDisplay(card.rank)}
-        </span>
-        <span style={fontSuit}>{getSuitSymbol(card.suit)}</span>
-      </div>
+      <img
+        src={svgUrl}
+        alt={`${card.rank} of ${card.suit}`}
+        className="w-full h-full object-contain pointer-events-none select-none"
+        draggable={false}
+      />
     </div>
   );
 }

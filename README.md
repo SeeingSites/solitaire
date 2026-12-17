@@ -1,17 +1,25 @@
 # Solitaire
 
-A classic Klondike Solitaire card game built with React, TypeScript, and Vite.
+A polished Klondike Solitaire game built with React, TypeScript, and Vite.
 
 ## Features
 
-- Classic Klondike Solitaire gameplay
-- Drag-and-drop card movement
-- Auto-complete functionality
-- Undo/redo support
-- Dark/light theme
-- Responsive design
-- Move counter
-- Win detection
+- Classic Klondike Solitaire (draw 1 or draw 3, toggle anytime)
+- **Vegas rules** toggle — no waste recycling + classic Vegas scoring (-52 + 5 per foundation card)
+- Drag-and-drop + click-to-move + double-click to foundation
+- **AI Hint system** — suggests the best move using the built-in solver (highlights source & target)
+- Auto-complete when all cards are face-up
+- Undo / Redo
+- Watch Demo mode powered by a strong AI solver
+- **Seeded deals** — every game has a seed number. Click the seed to copy it, or enter a seed to replay that exact layout
+- Dark / light theme
+- Responsive design with improved mobile touch targets
+- **High-quality SVG card art** (public-domain / MIT, from [hayeah/playing-cards-assets](https://github.com/hayeah/playing-cards-assets), bundled with the app)
+- Move counter, live timer, and score
+- Web Audio sound effects with mute toggle
+- Win cascade celebration + stalemate detection
+- **Keyboard shortcuts**: `U` Undo · `R` Redo · `H` Hint · `A` Auto Complete · `N` New Game · `D` Draw
+- Play logging for analysis, in development only (`npm run dev`): moves are kept in localStorage and an Export Logs button downloads them
 
 ## iOS app
 
@@ -19,175 +27,60 @@ The game also builds as a native iOS app with Capacitor (`frontend/ios/`). See [
 
 ## Tech Stack
 
-- React 18
-- TypeScript
+- React 19 + TypeScript
 - Vite
-- Zustand (state management)
+- Zustand
 - Tailwind CSS
-- Framer Motion (animations)
-- @dnd-kit (drag and drop)
+- @dnd-kit
+- Vitest + Playwright (unit + e2e)
 
 ## Getting Started
 
-### Prerequisites
-
-- Node.js 18 or higher
-- npm or yarn
-
-### Installation
-
 ```bash
-# Clone the repository
-git clone <repository-url>
-
-# Navigate to project directory
+git clone https://github.com/SeeingSites/solitaire.git
 cd solitaire
-
-# Install dependencies
-make setup
-# or
-cd frontend && npm install
-```
-
-### Development
-
-```bash
-# Start development server
-make dev
-# or
-cd frontend && npm run dev
-
-# Open http://localhost:5173 in your browser
-```
-
-### Building for Production
-
-```bash
-# Build for production
-make build
-# or
-cd frontend && npm run build
-
-# Preview production build
-make preview
-# or
-cd frontend && npm run preview
+make setup          # or cd frontend && npm install
+make dev            # or cd frontend && npm run dev
+# open http://localhost:5173
 ```
 
 ### Testing
 
 ```bash
-# Run unit tests
-make test
-# or
-cd frontend && npm test
-
-# Run linting
-make lint
-# or
-cd frontend && npm run lint
+make test                 # unit tests
+cd frontend && npm run test:e2e   # Playwright end-to-end
+cd frontend && npm run test:sim   # long AI statistical sims
 ```
 
-### Docker
+### Deploy (one-click)
+
+The repo includes `vercel.json`. Deploy instantly:
+
+1. Go to [vercel.com/new](https://vercel.com/new)
+2. Import `SeeingSites/solitaire`
+3. Vercel auto-detects the settings — click Deploy
+
+Or from the command line (after `npm i -g vercel` and `vercel login`):
 
 ```bash
-# Build Docker image
-make docker-build
-# or
-cd frontend && docker build -t solitaire .
-
-# Run Docker container
-make docker-run
-# or
-cd frontend && docker run -p 8080:80 solitaire
-
-# Open http://localhost:8080 in your browser
+make vercel
 ```
 
 ## How to Play
 
-### Rules
+Build four foundation piles (Ace → King by suit). Tableau builds down alternating colors. Kings only on empty tableau. Click stock to draw (1 or 3 cards). Double-click or drag to move. Use **Hint** for an AI suggestion, Undo, Auto Complete, or Watch Demo.
 
-1. **Objective**: Move all cards to the four foundation piles, organized by suit from Ace to King.
+Controls: click / drag / double-click · Undo · Redo · Hint · Auto Complete · Watch Demo · Draw 1/3 · Standard/Vegas rules · Sound toggle · New Game.
 
-2. **Tableau**: There are 7 tableau piles. Cards can be moved between tableau piles in descending order and alternating colors (e.g., red 6 on black 7).
+Keyboard: `U` Undo, `R` Redo, `H` Hint, `A` Auto Complete, `N` New Game, `D` Draw from stock.
 
-3. **Foundations**: Build up by suit from Ace to King. Only Kings can be placed on empty foundations.
+Keyboard and screen-reader play: `Tab` moves between the stock, piles and face-up cards, each with a spoken label (for example "7 of hearts, face up"). Press `Enter` or `Space` on a card to select it, then `Tab` to another pile (or a card in it) and press `Enter` or `Space` to move the card there. `Escape` cancels the selection.
 
-4. **Stock**: Click to draw cards. Cards are drawn one at a time to the waste pile.
+The deal seed is shown in the status bar — click it to copy. Enter a seed in the input below the status bar and click **Play Seed** to replay that exact layout.
 
-5. **Waste**: The top card from the waste can be moved to tableau or foundation piles.
+## Card Art
 
-6. **Empty Tableau**: Only Kings can be placed on empty tableau piles.
-
-7. **Auto-Complete**: When all cards are face-up, the game can auto-complete by moving all remaining cards to foundations.
-
-### Controls
-
-- **Click**: Select a card
-- **Click destination**: Move selected card
-- **Drag and Drop**: Drag cards to move them
-- **Undo**: Undo last move
-- **Redo**: Redo undone move
-- **Auto Complete**: Automatically move all possible cards to foundations
-- **New Game**: Start a new game
-
-## Project Structure
-
-```
-solitaire/
-├── frontend/
-│   ├── src/
-│   │   ├── game/           # Core game logic
-│   │   │   ├── types.ts    # Type definitions
-│   │   │   ├── constants.ts # Game constants
-│   │   │   ├── Deck.ts     # Card and deck utilities
-│   │   │   └── Klondike.ts # Klondike engine
-│   │   ├── components/     # React components
-│   │   │   ├── Card.tsx
-│   │   │   ├── GameBoard.tsx
-│   │   │   ├── StockPile.tsx
-│   │   │   ├── WastePile.tsx
-│   │   │   ├── FoundationPile.tsx
-│   │   │   └── TableauPile.tsx
-│   │   ├── store/          # Zustand store
-│   │   │   └── useGameStore.ts
-│   │   ├── App.tsx
-│   │   ├── main.tsx
-│   │   └── index.css
-│   ├── package.json
-│   ├── vite.config.js
-│   └── tsconfig.json
-├── Makefile
-├── README.md
-└── .gitignore
-```
-
-## Development
-
-### Available Scripts
-
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build
-- `npm test` - Run unit tests (fast: AI checks over a few games)
-- `npm run test:sim` - Full AI statistical simulations (hundreds of games, 10+ min)
-- `npm run test:e2e` - Playwright end-to-end tests
-- `npm run lint` - Run ESLint
-- `npm run format` - Run Prettier
-
-### Make Commands
-
-- `make setup` - Full initial setup
-- `make dev` - Start development server
-- `make build` - Production build
-- `make test` - Run all tests
-- `make lint` - Run ESLint
-- `make format` - Run Prettier
-- `make docker-build` - Build Docker image
-- `make docker-run` - Run Docker container
-- `make clean` - Remove build artifacts
-- `make vercel` - Deploy to Vercel
+Card faces use high-quality SVGs from the public-domain vector playing cards project (processed and MIT-licensed by [hayeah/playing-cards-assets](https://github.com/hayeah/playing-cards-assets)), bundled in `frontend/public/cards` so the game needs no CDN and works offline. See `frontend/public/cards/README.md` for the exact upstream commit and license.
 
 ## License
 

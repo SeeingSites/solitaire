@@ -26,7 +26,7 @@ function App() {
               {theme === "dark" ? "☀️" : "🌙"}
             </button>
             <button
-              onClick={startGame}
+              onClick={() => startGame()}
               className="px-4 py-1.5 rounded-lg text-sm font-bold
                        bg-green-600 hover:bg-green-500 text-white
                        transition-colors"

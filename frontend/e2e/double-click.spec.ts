@@ -10,6 +10,7 @@ import {
   getWasteCount,
   getFoundationCardCount,
   newGame,
+  cardLabel,
 } from "./helpers";
 
 test.describe("Double-Click Auto-Move", () => {
@@ -39,7 +40,7 @@ test.describe("Double-Click Auto-Move", () => {
       if (count === 0) continue;
 
       const topCard = faceUp.last();
-      const text = await topCard.textContent();
+      const text = await cardLabel(topCard);
       if (text && text.includes("A")) {
         const movesBefore = await getMoveCount(page);
         await topCard.dblclick();

@@ -31,6 +31,16 @@ export function faceUpCard(page: Page, text: string): Locator {
   return page.locator('[aria-roledescription="draggable"]').filter({ hasText: text }).first();
 }
 
+/**
+ * A face-up card's label, such as "A of spades". Card faces are SVG images, so the card has no
+ * text of its own; the label is the image's alt text. Empty for a card that shows no face.
+ */
+export async function cardLabel(card: Locator): Promise<string> {
+  const img = card.getByRole("img");
+  if ((await img.count()) === 0) return "";
+  return (await img.first().getAttribute("alt")) ?? "";
+}
+
 /** Any face-up draggable card in the waste pile. */
 export function wasteCard(page: Page): Locator {
   return wastePile(page).locator('[aria-roledescription="draggable"]').first();
@@ -96,9 +106,8 @@ export async function getStockCount(page: Page): Promise<number> {
 }
 
 export async function getWasteCount(page: Page): Promise<number> {
-  const text = await page.getByText(/Waste:\s*\d+/).textContent();
-  const match = text?.match(/Waste:\s*(\d+)/);
-  return match ? parseInt(match[1], 10) : 0;
+  // The waste pile renders only its top card, so read the real pile size.
+  return Number(await page.getByTestId("waste-pile").getAttribute("data-count"));
 }
 
 export async function getFoundationCardCount(page: Page): Promise<number> {
@@ -253,8 +262,8 @@ export function setupConsoleTracking(page: Page): {
 export async function expectInitialState(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "Solitaire" })).toBeVisible();
   await expect(statusText(page)).toContainText("Moves: 0");
-  await expect(statusText(page)).toContainText("Stock: 24");
-  await expect(statusText(page)).toContainText("Waste: 0");
+  await expect(page.getByTestId("stock-count")).toHaveText("24");
+  await expect(page.getByTestId("waste-pile")).toHaveAttribute("data-count", "0");
   // 7 tableau piles (each with dashed border)
   const tableauContainer = page.getByTestId("tableau-row");
   await expect(tableauContainer).toBeVisible();

@@ -6,7 +6,6 @@ import {
   getWasteCount,
   drawFromStock,
   wasteCard,
-  statusText,
 } from "./helpers";
 
 test.describe("Stock Pile Interaction", () => {
@@ -21,7 +20,7 @@ test.describe("Stock Pile Interaction", () => {
 
     expect(await getStockCount(page)).toBe(23);
     expect(await getWasteCount(page)).toBe(1);
-    await expect(statusText(page)).toContainText("Waste: 1");
+    await expect(page.getByTestId("waste-pile")).toHaveAttribute("data-count", "1");
   });
 
   test("click stock 3 times draws 3 cards", async ({ page }) => {
@@ -37,9 +36,8 @@ test.describe("Stock Pile Interaction", () => {
 
     const card = wasteCard(page);
     await expect(card).toBeVisible();
-    const text = await card.textContent();
-    expect(text).toBeTruthy();
-    expect(text!.length).toBeGreaterThan(0);
+    // Card faces are SVG images, so a face-up card is one that shows its face image.
+    await expect(card.getByRole("img")).toHaveAttribute("alt", /^\S+ of \S+$/);
   });
 
   test("draw all 24 stock cards", async ({ page }) => {
