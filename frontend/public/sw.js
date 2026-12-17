@@ -3,7 +3,66 @@
 // Pages are fetched network-first (you always get the latest deploy when
 // online); content-hashed build assets are served cache-first.
 const CACHE = "solitaire-v1";
-const EXTRA = ["/favicon.svg", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png", "/manifest.json"];
+// Card art loads at runtime (Card.tsx), so precache the whole deck for offline play.
+const EXTRA = [
+  "/favicon.svg",
+  "/apple-touch-icon.png",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/manifest.json",
+  "/cards/10_of_clubs.svg",
+  "/cards/10_of_diamonds.svg",
+  "/cards/10_of_hearts.svg",
+  "/cards/10_of_spades.svg",
+  "/cards/2_of_clubs.svg",
+  "/cards/2_of_diamonds.svg",
+  "/cards/2_of_hearts.svg",
+  "/cards/2_of_spades.svg",
+  "/cards/3_of_clubs.svg",
+  "/cards/3_of_diamonds.svg",
+  "/cards/3_of_hearts.svg",
+  "/cards/3_of_spades.svg",
+  "/cards/4_of_clubs.svg",
+  "/cards/4_of_diamonds.svg",
+  "/cards/4_of_hearts.svg",
+  "/cards/4_of_spades.svg",
+  "/cards/5_of_clubs.svg",
+  "/cards/5_of_diamonds.svg",
+  "/cards/5_of_hearts.svg",
+  "/cards/5_of_spades.svg",
+  "/cards/6_of_clubs.svg",
+  "/cards/6_of_diamonds.svg",
+  "/cards/6_of_hearts.svg",
+  "/cards/6_of_spades.svg",
+  "/cards/7_of_clubs.svg",
+  "/cards/7_of_diamonds.svg",
+  "/cards/7_of_hearts.svg",
+  "/cards/7_of_spades.svg",
+  "/cards/8_of_clubs.svg",
+  "/cards/8_of_diamonds.svg",
+  "/cards/8_of_hearts.svg",
+  "/cards/8_of_spades.svg",
+  "/cards/9_of_clubs.svg",
+  "/cards/9_of_diamonds.svg",
+  "/cards/9_of_hearts.svg",
+  "/cards/9_of_spades.svg",
+  "/cards/ace_of_clubs.svg",
+  "/cards/ace_of_diamonds.svg",
+  "/cards/ace_of_hearts.svg",
+  "/cards/ace_of_spades.svg",
+  "/cards/jack_of_clubs.svg",
+  "/cards/jack_of_diamonds.svg",
+  "/cards/jack_of_hearts.svg",
+  "/cards/jack_of_spades.svg",
+  "/cards/king_of_clubs.svg",
+  "/cards/king_of_diamonds.svg",
+  "/cards/king_of_hearts.svg",
+  "/cards/king_of_spades.svg",
+  "/cards/queen_of_clubs.svg",
+  "/cards/queen_of_diamonds.svg",
+  "/cards/queen_of_hearts.svg",
+  "/cards/queen_of_spades.svg"
+];
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 // Match regardless of Vary: module scripts send an Origin header that the
 // precached copies were stored without.
@@ -75,7 +134,8 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       networkFirst(request).catch(async () => (await caches.match("/", MATCH)) || Response.error())
     );
-  } else if (url.pathname.startsWith("/assets/")) {
+  } else if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/cards/")) {
+    // Hashed build assets and card art never change, so serve them from the cache.
     event.respondWith(cacheFirst(request));
   } else {
     event.respondWith(networkFirst(request));
