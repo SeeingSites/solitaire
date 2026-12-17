@@ -90,7 +90,7 @@ export default function Card({
         onClick={onClick}
         onDoubleClick={onDoubleClick}
       >
-        <div className="rounded border-2 border-blue-500/60 flex items-center justify-center bg-blue-900/40 w-[calc(100%-10px)] h-[calc(100%-10px)]">
+        <div className="rounded-sm border-2 border-blue-500/60 flex items-center justify-center bg-blue-900/40 w-[calc(100%-10px)] h-[calc(100%-10px)]">
           <span className="text-blue-300 font-bold text-2xl sm:text-3xl">♠</span>
         </div>
       </div>
@@ -105,7 +105,7 @@ export default function Card({
       className={`card bg-white border-gray-200 shadow-xl cursor-grab active:cursor-grabbing select-none relative overflow-hidden
                  ${isDragging ? "shadow-2xl" : "hover:shadow-2xl"}
                  ${isSelected ? "ring-4 ring-yellow-300" : ""}
-                 focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-400
+                 focus:outline-hidden focus-visible:ring-4 focus-visible:ring-sky-400
                  transition-all duration-150 ${className}`}
       style={{ ...cardStyle, ...style } as React.CSSProperties}
       onClick={onClick}
