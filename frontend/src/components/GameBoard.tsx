@@ -10,8 +10,9 @@ import { SUIT_SYMBOLS, FOUNDATION_SUITS } from "../game/constants";
 import { canStackOnFoundation } from "../game/Deck";
 import { CardLocation } from "../game/types";
 import { cardName, placeName } from "../game/labels";
-import { exportLogs, hasLogs } from "../game/PlayLogger";
+import { ENABLE_PLAY_LOGGING, exportLogs, hasLogs } from "../game/PlayLogger";
 import { sound } from "../game/Sound";
+import { winRate } from "../game/Stats";
 
 const SPEED_OPTIONS = [
   { label: "Slow", value: 1000 },
@@ -45,8 +46,11 @@ export default function GameBoard() {
     hint,
     requestHint,
     clearHint,
+    stats,
+    demoPlayed,
   } = useGameStore();
 
+  // Play logs exist only in development (npm run dev), so players never see Export Logs.
   const [logsExist, setLogsExist] = useState(hasLogs);
   const [seconds, setSeconds] = useState(0);
   const [soundOn, setSoundOn] = useState(sound.isEnabled());
@@ -70,6 +74,7 @@ export default function GameBoard() {
   const cascadePhase = !state.isComplete ? "idle" : cascadeDone ? "done" : "cascading";
 
   useEffect(() => {
+    if (!ENABLE_PLAY_LOGGING) return;
     const interval = setInterval(() => setLogsExist(hasLogs()), 2000);
     return () => clearInterval(interval);
   }, []);
@@ -507,7 +512,7 @@ export default function GameBoard() {
           {vegasRules && <span className="text-[10px] sm:text-xs text-amber-300">No Redeals</span>}
           {isDemoMode && <span className="text-purple-300 font-semibold">Demo Mode</span>}
           {hint && <span className="text-amber-300 font-semibold animate-pulse">Hint active</span>}
-          {logsExist && (
+          {ENABLE_PLAY_LOGGING && logsExist && (
             <button
               onClick={exportLogs}
               className="text-[10px] sm:text-xs text-gray-400 hover:text-gray-200 transition-colors"
@@ -613,7 +618,28 @@ export default function GameBoard() {
                 Time: {mins}:{secs} · Score: {score}
                 {vegasRules ? " (Vegas)" : ""}
               </p>
-              <p className="text-amber-200 text-sm mb-6">Seed: {dealSeed}</p>
+              <p className="text-amber-200 text-sm mb-4">Seed: {dealSeed}</p>
+              <dl data-testid="win-stats" className="grid grid-cols-4 gap-2 mb-2 text-white">
+                {[
+                  { label: "Played", value: stats.played },
+                  { label: "Win %", value: winRate(stats) },
+                  { label: "Streak", value: stats.currentStreak },
+                  { label: "Best", value: stats.bestStreak },
+                ].map(({ label, value }) => (
+                  <div
+                    key={label}
+                    className="flex flex-col-reverse rounded-xl bg-amber-800/40 py-2"
+                  >
+                    <dt className="text-xs text-amber-100/90">{label}</dt>
+                    <dd className="text-2xl font-bold">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="text-amber-100/80 text-xs mb-6">
+                {demoPlayed
+                  ? "The demo played this deal, so it doesn't count toward your record."
+                  : `${stats.won} won of ${stats.played} played`}
+              </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center">
                 <button
                   onClick={() => handleNewGame()}

@@ -19,7 +19,7 @@ A polished Klondike Solitaire game built with React, TypeScript, and Vite.
 - Web Audio sound effects with mute toggle
 - Win cascade celebration + stalemate detection
 - **Keyboard shortcuts**: `U` Undo · `R` Redo · `H` Hint · `A` Auto Complete · `N` New Game · `D` Draw
-- Play logging for analysis
+- Play logging for analysis, in development only (`npm run dev`): moves are kept in localStorage and an Export Logs button downloads them
 
 ## Tech Stack
 
