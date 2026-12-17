@@ -386,7 +386,7 @@ export default function GameBoard() {
           <button
             onClick={handleUndo}
             disabled={!canUndo}
-            className="px-2.5 sm:px-4 py-1.5 sm:py-2 bg-gray-700/90 text-white rounded-lg hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs sm:text-sm backdrop-blur-sm min-h-[36px]"
+            className="px-2.5 sm:px-4 py-1.5 sm:py-2 bg-gray-700/90 text-white rounded-lg hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs sm:text-sm backdrop-blur-xs min-h-[36px]"
             title="Undo (U)"
           >
             Undo
@@ -394,7 +394,7 @@ export default function GameBoard() {
           <button
             onClick={handleRedo}
             disabled={isDemoMode}
-            className="px-2.5 sm:px-4 py-1.5 sm:py-2 bg-gray-700/90 text-white rounded-lg hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs sm:text-sm backdrop-blur-sm min-h-[36px]"
+            className="px-2.5 sm:px-4 py-1.5 sm:py-2 bg-gray-700/90 text-white rounded-lg hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs sm:text-sm backdrop-blur-xs min-h-[36px]"
             title="Redo (R)"
           >
             Redo
@@ -434,46 +434,46 @@ export default function GameBoard() {
             </button>
           )}
 
-          <div className="flex items-center gap-0.5 sm:gap-1 bg-gray-800/80 rounded-lg px-1.5 sm:px-2 py-0.5 sm:py-1 backdrop-blur-sm">
+          <div className="flex items-center gap-0.5 sm:gap-1 bg-gray-800/80 rounded-lg px-1.5 sm:px-2 py-0.5 sm:py-1 backdrop-blur-xs">
             <span className="text-[10px] sm:text-xs text-gray-400 mr-0.5 sm:mr-1">Draw:</span>
             <button
               onClick={() => setDrawCount(1)}
-              className={`px-1.5 sm:px-2 py-0.5 rounded text-[10px] sm:text-xs font-medium transition-colors min-h-[28px] ${drawCount === 1 ? "bg-blue-600 text-white" : "text-gray-400 hover:text-white hover:bg-gray-700"}`}
+              className={`px-1.5 sm:px-2 py-0.5 rounded-sm text-[10px] sm:text-xs font-medium transition-colors min-h-[28px] ${drawCount === 1 ? "bg-blue-600 text-white" : "text-gray-400 hover:text-white hover:bg-gray-700"}`}
             >
               1
             </button>
             <button
               onClick={() => setDrawCount(3)}
-              className={`px-1.5 sm:px-2 py-0.5 rounded text-[10px] sm:text-xs font-medium transition-colors min-h-[28px] ${drawCount === 3 ? "bg-blue-600 text-white" : "text-gray-400 hover:text-white hover:bg-gray-700"}`}
+              className={`px-1.5 sm:px-2 py-0.5 rounded-sm text-[10px] sm:text-xs font-medium transition-colors min-h-[28px] ${drawCount === 3 ? "bg-blue-600 text-white" : "text-gray-400 hover:text-white hover:bg-gray-700"}`}
             >
               3
             </button>
           </div>
 
-          <div className="flex items-center gap-0.5 sm:gap-1 bg-gray-800/80 rounded-lg px-1.5 sm:px-2 py-0.5 sm:py-1 backdrop-blur-sm">
+          <div className="flex items-center gap-0.5 sm:gap-1 bg-gray-800/80 rounded-lg px-1.5 sm:px-2 py-0.5 sm:py-1 backdrop-blur-xs">
             <span className="text-[10px] sm:text-xs text-gray-400 mr-0.5 sm:mr-1">Rules:</span>
             <button
               onClick={() => setVegasRules(false)}
-              className={`px-1.5 sm:px-2 py-0.5 rounded text-[10px] sm:text-xs font-medium transition-colors min-h-[28px] ${!vegasRules ? "bg-emerald-600 text-white" : "text-gray-400 hover:text-white hover:bg-gray-700"}`}
+              className={`px-1.5 sm:px-2 py-0.5 rounded-sm text-[10px] sm:text-xs font-medium transition-colors min-h-[28px] ${!vegasRules ? "bg-emerald-600 text-white" : "text-gray-400 hover:text-white hover:bg-gray-700"}`}
             >
               Standard
             </button>
             <button
               onClick={() => setVegasRules(true)}
-              className={`px-1.5 sm:px-2 py-0.5 rounded text-[10px] sm:text-xs font-medium transition-colors min-h-[28px] ${vegasRules ? "bg-emerald-600 text-white" : "text-gray-400 hover:text-white hover:bg-gray-700"}`}
+              className={`px-1.5 sm:px-2 py-0.5 rounded-sm text-[10px] sm:text-xs font-medium transition-colors min-h-[28px] ${vegasRules ? "bg-emerald-600 text-white" : "text-gray-400 hover:text-white hover:bg-gray-700"}`}
               title="Vegas: no waste recycling + Vegas scoring (-52 + 5 per foundation card)"
             >
               Vegas
             </button>
           </div>
 
-          <div className="flex items-center gap-0.5 sm:gap-1 bg-gray-800/80 rounded-lg px-1.5 sm:px-2 py-0.5 sm:py-1 backdrop-blur-sm">
+          <div className="flex items-center gap-0.5 sm:gap-1 bg-gray-800/80 rounded-lg px-1.5 sm:px-2 py-0.5 sm:py-1 backdrop-blur-xs">
             <span className="text-[10px] sm:text-xs text-gray-400 mr-0.5 sm:mr-1">Speed:</span>
             {SPEED_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
                 onClick={() => setDemoSpeed(opt.value)}
-                className={`px-1.5 sm:px-2 py-0.5 rounded text-[10px] sm:text-xs font-medium transition-colors min-h-[28px] ${demoSpeed === opt.value ? "bg-purple-600 text-white" : "text-gray-400 hover:text-white hover:bg-gray-700"}`}
+                className={`px-1.5 sm:px-2 py-0.5 rounded-sm text-[10px] sm:text-xs font-medium transition-colors min-h-[28px] ${demoSpeed === opt.value ? "bg-purple-600 text-white" : "text-gray-400 hover:text-white hover:bg-gray-700"}`}
               >
                 {opt.label}
               </button>
@@ -529,18 +529,18 @@ export default function GameBoard() {
             onChange={(e) => setSeedInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && startWithSeed()}
             placeholder="Enter seed…"
-            className="w-28 px-2 py-1 rounded bg-gray-800/80 text-white text-xs border border-gray-600 focus:outline-none focus:border-amber-500"
+            className="w-28 px-2 py-1 rounded-sm bg-gray-800/80 text-white text-xs border border-gray-600 focus:outline-hidden focus:border-amber-500"
           />
           <button
             onClick={startWithSeed}
             disabled={!seedInput.trim()}
-            className="px-2 py-1 bg-amber-700 text-white rounded text-xs hover:bg-amber-600 disabled:opacity-50"
+            className="px-2 py-1 bg-amber-700 text-white rounded-sm text-xs hover:bg-amber-600 disabled:opacity-50"
           >
             Play Seed
           </button>
           <button
             onClick={() => handleNewGame()}
-            className="px-2 py-1 bg-gray-700 text-white rounded text-xs hover:bg-gray-600"
+            className="px-2 py-1 bg-gray-700 text-white rounded-sm text-xs hover:bg-gray-600"
           >
             New Random
           </button>
@@ -608,9 +608,9 @@ export default function GameBoard() {
         {cascadePhase === "cascading" && <WinCascade onComplete={handleCascadeComplete} />}
 
         {cascadePhase === "done" && (
-          <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-50 backdrop-blur-sm">
+          <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-50 backdrop-blur-xs">
             <div className="bg-gradient-to-br from-amber-500 via-amber-600 to-orange-600 p-10 rounded-3xl text-center shadow-2xl border border-amber-300/30 max-w-md mx-4">
-              <h2 className="text-4xl font-bold text-white mb-3 drop-shadow">
+              <h2 className="text-4xl font-bold text-white mb-3 drop-shadow-sm">
                 {isDemoMode || wonByDemo ? "Demo Complete!" : "You Win!"}
               </h2>
               <p className="text-amber-50 text-lg mb-2">Completed in {state.moveCount} moves</p>
@@ -659,7 +659,7 @@ export default function GameBoard() {
         )}
 
         {isStalemate && (
-          <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-50 backdrop-blur-sm">
+          <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-50 backdrop-blur-xs">
             <div className="bg-gradient-to-br from-red-700 to-red-800 p-8 rounded-2xl text-center shadow-2xl max-w-md mx-4">
               <h2 className="text-3xl font-bold text-white mb-4">Stalemate</h2>
               <p className="text-red-100 mb-2">
