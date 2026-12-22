@@ -6,6 +6,8 @@ Solitaire ships as a native iOS app built with [Capacitor](https://capacitorjs.c
 |---|---|
 | Bundle ID | `com.seeingsites.solitaire` (set in `frontend/capacitor.config.ts`) |
 | App name | Solitaire |
+| Capacitor | 9, minimum iOS 16 |
+| Node for `npm run ios:sync` | 24 or later (Capacitor CLI 9 requires it) |
 | Native plugins | `@capacitor/status-bar` (light status-bar text over the blue table) |
 | Web-only features turned off in the app | the offline service worker |
 
