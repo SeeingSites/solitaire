@@ -110,3 +110,40 @@ test.describe("Undo / Redo", () => {
     expect(faceDownAfter).toBe(faceDownBefore);
   });
 });
+
+test.describe("Hints and redo", () => {
+  test("a hint doesn't change what redo does", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForSelector('[data-testid="stock-pile"]');
+    await page.getByPlaceholder("Enter seed…").fill("12345");
+    await page.getByRole("button", { name: "Play Seed" }).click();
+    const board = () =>
+      page
+        .locator('[data-testid="tableau-row"], [data-testid="top-row"]')
+        .evaluateAll((rows) => rows.map((row) => row.textContent).join("|"));
+    const dealt = await board();
+    await page.getByRole("button", { name: "Hint" }).click();
+    await expect(page.getByText("Hint active")).toBeVisible();
+    await redoButton(page).click();
+    expect(await board()).toBe(dealt);
+    expect(await getMoveCount(page)).toBe(0);
+  });
+
+  test("Ctrl+R is left to the browser", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForSelector('[data-testid="stock-pile"]');
+    const prevented = await page.evaluate(() => {
+      const press = (init: KeyboardEventInit) => {
+        const e = new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true });
+        document.body.dispatchEvent(e);
+        return e.defaultPrevented;
+      };
+      return {
+        plain: press({ key: "r" }),
+        ctrl: press({ key: "r", ctrlKey: true }),
+        cmd: press({ key: "r", metaKey: true }),
+      };
+    });
+    expect(prevented).toEqual({ plain: true, ctrl: false, cmd: false });
+  });
+});

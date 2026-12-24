@@ -145,12 +145,16 @@ export class KlondikeEngine implements SolitaireEngine {
     return true;
   }
 
-  /** Draw up to drawCount cards. In Vegas rules, waste is never recycled. */
-  private applyDraw(): MoveRecord | null {
+  /**
+   * Draw up to drawCount cards. In Vegas rules, waste is never recycled.
+   * Redo passes the draw it repeats, so it takes the same cards even if the
+   * Draw or Rules setting has changed since.
+   */
+  private applyDraw(repeat?: MoveRecord): MoveRecord | null {
     if (this.stock.length === 0 && this.waste.length === 0) return null;
 
     // Vegas: no redeals — once stock is empty you cannot recycle waste
-    if (this.vegasRules && this.stock.length === 0) return null;
+    if (this.vegasRules && !repeat && this.stock.length === 0) return null;
 
     const reshuffled = this.stock.length === 0;
     if (reshuffled) {
@@ -160,7 +164,7 @@ export class KlondikeEngine implements SolitaireEngine {
     }
 
     const drawn: Card[] = [];
-    const toDraw = Math.min(this.drawCount, this.stock.length);
+    const toDraw = Math.min(repeat?.cardCount ?? this.drawCount, this.stock.length);
     for (let i = 0; i < toDraw; i++) {
       const card = this.stock.pop()!;
       card.faceUp = true;
@@ -204,6 +208,9 @@ export class KlondikeEngine implements SolitaireEngine {
 
     const card = cards[0];
 
+    if (cards.some((c) => !c.faceUp)) return false;
+    // Foundations take one card at a time, never a run.
+    if (to.type === "foundation" && cards.length > 1) return false;
     if (!this.isValidMove(card, to)) return false;
 
     const move: MoveRecord = {
@@ -232,6 +239,21 @@ export class KlondikeEngine implements SolitaireEngine {
     this.moveCount++;
     this.log(`Moved ${card.rank}${card.suit[0].toUpperCase()} to ${this.getLocationName(to)}`);
     return true;
+  }
+
+  /**
+   * The game as it would be after a move, or null if the move isn't legal. The game itself,
+   * its redo list and its log stay as they were, so the AI can try moves out.
+   */
+  tryMove(move: { from: CardLocation; to: CardLocation }): SolitaireState | null {
+    const future = this.future;
+    const log = [...this.lastActionLog];
+    if (!this.moveCard(move.from, move.to)) return null;
+    const result = this.getState();
+    this.undo();
+    this.future = future;
+    this.lastActionLog = log;
+    return { ...result, lastActionLog: [] };
   }
 
   autoComplete(): boolean {
@@ -437,7 +459,7 @@ export class KlondikeEngine implements SolitaireEngine {
     const move = this.future.pop()!;
 
     if (move.from.type === "stock") {
-      const redone = this.applyDraw();
+      const redone = this.applyDraw(move);
       if (!redone) return false;
       this.history.push(redone);
       this.moveCount++;
