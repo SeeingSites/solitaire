@@ -8,7 +8,9 @@ import { describe, expect, it } from "vitest";
 // vitest runs from frontend/.
 const config = JSON.parse(readFileSync(resolve(process.cwd(), "../vercel.json"), "utf8"));
 const rule = config.headers?.[0];
-const sent: Record<string, string> = Object.fromEntries((rule?.headers ?? []).map((h: { key: string; value: string }) => [h.key, h.value]));
+const sent: Record<string, string> = Object.fromEntries(
+  (rule?.headers ?? []).map((h: { key: string; value: string }) => [h.key, h.value]),
+);
 
 describe("the headers Vercel sends", () => {
   it("are sent with every file", () => {
