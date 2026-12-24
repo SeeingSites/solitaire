@@ -108,6 +108,10 @@ export default function GameBoard() {
     const onKey = (e: KeyboardEvent) => {
       if (
         isDemoMode ||
+        // Leave browser shortcuts such as Ctrl+R (reload) alone.
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement
       )
@@ -550,7 +554,11 @@ export default function GameBoard() {
           data-testid="top-row"
           className="flex justify-center items-center gap-[var(--card-gap-top)]"
         >
-          <StockPile count={state.stock.length} onClick={handleStockClick} />
+          <StockPile
+            count={state.stock.length}
+            onClick={handleStockClick}
+            isHinted={hint?.from.type === "stock"}
+          />
           <WastePile
             cards={state.waste}
             onClick={handleWasteClick}

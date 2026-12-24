@@ -174,6 +174,13 @@ function bailDemo(set: (partial: Partial<GameStore>) => void): void {
   set({ isDemoMode: false, isStalemate: true });
 }
 
+/** With no card worth moving, the hint is to draw, if there is anything left to draw. */
+function drawHint(engine: KlondikeEngine): GameStore["hint"] {
+  const { stock, waste } = engine.getState();
+  const canDraw = stock.length > 0 || (waste.length > 0 && !engine.getVegasRules());
+  return canDraw ? { from: { type: "stock" }, to: { type: "waste" } } : null;
+}
+
 function clearDemoTimer() {
   if (demoTimer !== null) {
     clearTimeout(demoTimer);
@@ -265,22 +272,7 @@ function runDemoLoop(
     return;
   }
 
-  const simulate: MoveSimulator = (move) => {
-    const ok = engine.moveCard(move.from, move.to);
-    if (!ok) return null;
-    const s = engine.getState();
-    const copy: SolitaireState = {
-      stock: [...s.stock],
-      waste: [...s.waste],
-      foundations: s.foundations.map((pile) => [...pile]),
-      tableau: s.tableau.map((pile) => [...pile]),
-      moveCount: s.moveCount,
-      isComplete: s.isComplete,
-      lastActionLog: [],
-    };
-    engine.undo();
-    return copy;
-  };
+  const simulate: MoveSimulator = (move) => engine.tryMove(move);
 
   const bestMove = rolloutBestMove(
     engine,
@@ -510,31 +502,18 @@ export const useGameStore = create<GameStore>((set, get) => {
     requestHint: () => {
       const { engine, recentMoves, recentStates, consecutiveStockDraws, movesSinceFoundation } =
         get();
-      const legalMoves = engine.findLegalMoves();
-      if (legalMoves.length === 0) {
-        set({ hint: null });
-        return;
-      }
-
-      const simulate: MoveSimulator = (move) => {
-        const ok = engine.moveCard(move.from, move.to);
-        if (!ok) return null;
-        const s = engine.getState();
-        engine.undo();
-        return { ...s, lastActionLog: [] };
-      };
-
-      const best = findBestMove(
-        engine.getState(),
-        legalMoves,
-        {
-          recentMoves,
-          recentStates,
-          consecutiveStockDraws,
-          movesSinceFoundation,
-        },
-        simulate,
-      );
+      const best =
+        findBestMove(
+          engine.getState(),
+          engine.findLegalMoves(),
+          {
+            recentMoves,
+            recentStates,
+            consecutiveStockDraws,
+            movesSinceFoundation,
+          },
+          (move) => engine.tryMove(move),
+        ) ?? drawHint(engine);
 
       set({ hint: best });
       setTimeout(() => {
