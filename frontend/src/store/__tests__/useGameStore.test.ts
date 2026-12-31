@@ -126,6 +126,25 @@ describe("game store: saved game and record", () => {
     expect(store.getState().stats.played).toBe(0);
   });
 
+  it("keeps the clock across a reload and resets it for a new deal", async () => {
+    const first = await loadStore();
+    playOneMove(first);
+    for (let i = 0; i < 90; i++) first.getState().tick();
+    playOneMove(first);
+
+    const second = await loadStore();
+    expect(second.getState().seconds).toBe(90);
+
+    second.getState().startGame();
+    expect(second.getState().seconds).toBe(0);
+
+    // Undoing every move starts the clock over too.
+    playOneMove(second);
+    second.getState().tick();
+    second.getState().undo();
+    expect(second.getState().seconds).toBe(0);
+  });
+
   it("keeps a game the demo played out of the record", async () => {
     vi.useFakeTimers();
     const store = await loadStore();

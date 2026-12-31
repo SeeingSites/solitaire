@@ -8,6 +8,8 @@ interface TableauPileProps {
   pileIndex: number;
   onCardClick?: (cardIndex: number) => void;
   onCardDoubleClick?: (cardIndex: number) => void;
+  /** A click or tap on the pile when it has no cards. */
+  onEmptyClick?: () => void;
   /** Keyboard activation (Enter or Space) of one of the pile's cards. */
   onCardActivate?: (cardIndex: number) => void;
   /** Keyboard activation (Enter or Space) of the pile itself. */
@@ -29,6 +31,7 @@ export default function TableauPile({
   pileIndex,
   onCardClick,
   onCardDoubleClick,
+  onEmptyClick,
   onCardActivate,
   onActivate,
   selectedCardIndex,
@@ -57,6 +60,7 @@ export default function TableauPile({
       tabIndex={0}
       aria-label={tableauPileLabel(pileIndex, cards)}
       onKeyDown={handleKeyDown}
+      onClick={cards.length === 0 ? onEmptyClick : undefined}
       className={`relative rounded-lg border-2 border-dashed touch-manipulation focus:outline-hidden focus-visible:ring-4 focus-visible:ring-sky-400
                  ${isHinted ? "border-amber-400 bg-amber-400/15" : ""}
                  ${isActive && !isHinted ? "border-green-500 bg-green-500/10" : ""}

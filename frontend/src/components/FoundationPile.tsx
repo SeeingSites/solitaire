@@ -44,6 +44,7 @@ export default function FoundationPile({
     onActivate?.();
   };
 
+  // The pile alone takes the click. If its card took it as well, one tap would act twice.
   return (
     <div
       ref={setNodeRef}
@@ -65,7 +66,6 @@ export default function FoundationPile({
         <Card
           card={cards[cards.length - 1]}
           draggableId={`foundation-${index}`}
-          onClick={onClick}
           onActivate={onActivate}
           isSelected={isSelected}
         />

@@ -7,6 +7,8 @@ export interface SavedGame {
   demoPlayed: boolean;
   /** This deal's result is already in the stats (it was won), so it mustn't count again. */
   resultRecorded: boolean;
+  /** The game clock at the last move. Saves from before it was kept start again at 0. */
+  seconds: number;
 }
 
 const STORAGE_KEY = "solitaire-game";
@@ -19,6 +21,7 @@ export function saveGame(game: SavedGame): void {
         engine: game.engine.toSnapshot(),
         demoPlayed: game.demoPlayed,
         resultRecorded: game.resultRecorded,
+        seconds: game.seconds,
       }),
     );
   } catch {
@@ -36,13 +39,19 @@ export function loadGame(): SavedGame | null {
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null) return null;
-    const { engine: snapshot, demoPlayed, resultRecorded } = parsed as Record<string, unknown>;
+    const {
+      engine: snapshot,
+      demoPlayed,
+      resultRecorded,
+      seconds,
+    } = parsed as Record<string, unknown>;
     const engine = KlondikeEngine.fromSnapshot(snapshot);
     if (!engine || engine.isWon()) return null;
     return {
       engine,
       demoPlayed: demoPlayed === true,
       resultRecorded: resultRecorded === true,
+      seconds: Number.isInteger(seconds) && (seconds as number) >= 0 ? (seconds as number) : 0,
     };
   } catch {
     return null;

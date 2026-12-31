@@ -43,6 +43,7 @@ export default function WastePile({
     onActivate?.();
   };
 
+  // The pile alone takes the click. If its card took it as well, one tap would act twice.
   return (
     <div
       ref={setNodeRef}
@@ -64,7 +65,6 @@ export default function WastePile({
         <Card
           card={topCard}
           draggableId="waste"
-          onClick={onClick}
           onDoubleClick={onDoubleClick}
           onActivate={onActivate}
           isSelected={isSelected}

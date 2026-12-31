@@ -24,6 +24,8 @@ interface GameStore {
   stats: GameStats;
   demoPlayed: boolean;
   resultRecorded: boolean;
+  /** Time on the game clock, kept with the saved game. */
+  seconds: number;
 
   // Demo mode
   isDemoMode: boolean;
@@ -55,6 +57,7 @@ interface GameStore {
   setVegasRules: (enabled: boolean) => void;
   requestHint: () => void;
   clearHint: () => void;
+  tick: () => void;
 
   // Selection
   selectCard: (location: CardLocation | null) => void;
@@ -375,6 +378,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     stats: loadStats(),
     demoPlayed: saved?.demoPlayed ?? false,
     resultRecorded: saved?.resultRecorded ?? false,
+    seconds: saved?.seconds ?? 0,
     isDemoMode: false,
     isStalemate: false,
     wonByDemo: false,
@@ -411,6 +415,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         demoMoveCount: 0,
         demoPlayed: false,
         resultRecorded: false,
+        seconds: 0,
       });
     },
 
@@ -439,7 +444,15 @@ export const useGameStore = create<GameStore>((set, get) => {
     undo: () => {
       const { engine } = get();
       engine.undo();
-      set({ state: engine.getState(), selectedCard: null, hint: null, wonByDemo: false });
+      const state = engine.getState();
+      set({
+        state,
+        selectedCard: null,
+        hint: null,
+        wonByDemo: false,
+        // Back at the deal, the clock starts over.
+        ...(state.moveCount === 0 && { seconds: 0 }),
+      });
     },
 
     redo: () => {
@@ -472,6 +485,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         demoMoveCount: 0,
         demoPlayed: false,
         resultRecorded: false,
+        seconds: 0,
       });
     },
 
@@ -522,6 +536,8 @@ export const useGameStore = create<GameStore>((set, get) => {
     },
 
     clearHint: () => set({ hint: null }),
+
+    tick: () => set((s) => ({ seconds: s.seconds + 1 })),
 
     selectCard: (location: CardLocation | null) => {
       set({ selectedCard: location, hint: null });
@@ -582,5 +598,6 @@ useGameStore.subscribe((current, previous) => {
     engine: current.engine,
     demoPlayed: current.demoPlayed,
     resultRecorded: current.resultRecorded,
+    seconds: current.seconds,
   });
 });
