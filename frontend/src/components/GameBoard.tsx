@@ -48,11 +48,12 @@ export default function GameBoard() {
     clearHint,
     stats,
     demoPlayed,
+    seconds,
+    tick,
   } = useGameStore();
 
   // Play logs exist only in development (npm run dev), so players never see Export Logs.
   const [logsExist, setLogsExist] = useState(hasLogs);
-  const [seconds, setSeconds] = useState(0);
   const [soundOn, setSoundOn] = useState(sound.isEnabled());
   const [seedInput, setSeedInput] = useState("");
   const [copied, setCopied] = useState(false);
@@ -79,25 +80,19 @@ export default function GameBoard() {
     return () => clearInterval(interval);
   }, []);
 
-  // The clock runs once the first move is made and resets when the game is
-  // back at move zero (a new deal, or undoing every move).
-  const timerRunning = state.moveCount > 0;
-  const [wasTimerRunning, setWasTimerRunning] = useState(timerRunning);
-  if (timerRunning !== wasTimerRunning) {
-    setWasTimerRunning(timerRunning);
-    if (!timerRunning) setSeconds(0);
-  }
+  // The clock runs from the first move until the game is won. The store resets it for a new
+  // deal and keeps it with the saved game.
+  const timerRunning = state.moveCount > 0 && !state.isComplete;
 
   useEffect(() => {
     if (!timerRunning) return;
-    const id = setInterval(() => setSeconds((s) => s + 1), 1000);
+    const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [timerRunning]);
+  }, [timerRunning, tick]);
 
   const handleNewGame = useCallback(
     (seed?: number) => {
       if (isDemoMode) stopDemo();
-      setSeconds(0);
       clearHint();
       useGameStore.getState().startGame(seed);
     },
@@ -203,6 +198,11 @@ export default function GameBoard() {
     } else {
       selectCard({ type: "tableau", pileIndex, cardIndex });
     }
+  };
+
+  const handleEmptyTableauClick = (pileIndex: number) => {
+    // An empty pile has nothing to pick up; it can only take the selected card.
+    if (selectedCard) handleTableauClick(pileIndex, 0);
   };
 
   const tryAutoMoveToFoundation = (card: { suit: string; rank: string }) => {
@@ -599,6 +599,7 @@ export default function GameBoard() {
               pileIndex={pileIndex}
               onCardClick={(cardIndex) => handleTableauClick(pileIndex, cardIndex)}
               onCardDoubleClick={(cardIndex) => handleTableauDoubleClick(pileIndex, cardIndex)}
+              onEmptyClick={() => handleEmptyTableauClick(pileIndex)}
               onCardActivate={(cardIndex) => handleTableauKey(pileIndex, cardIndex)}
               onActivate={() => handleTableauKey(pileIndex)}
               selectedCardIndex={

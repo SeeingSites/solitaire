@@ -80,16 +80,27 @@ describe("saved game", () => {
 
   it("round-trips through localStorage", () => {
     const engine = playedEngine();
-    saveGame({ engine, demoPlayed: true, resultRecorded: false });
+    saveGame({ engine, demoPlayed: true, resultRecorded: false, seconds: 95 });
 
     const saved = loadGame()!;
     expect(saved).not.toBeNull();
     expect(snap(saved.engine)).toBe(snap(engine));
     expect(saved.demoPlayed).toBe(true);
     expect(saved.resultRecorded).toBe(false);
+    expect(saved.seconds).toBe(95);
 
     clearSavedGame();
     expect(loadGame()).toBeNull();
+  });
+
+  it("from before the clock was kept still opens, with the clock at 0", () => {
+    const engine = playedEngine();
+    localStorage.setItem(
+      "solitaire-game",
+      JSON.stringify({ engine: engine.toSnapshot(), demoPlayed: false, resultRecorded: false }),
+    );
+    expect(snap(loadGame()!.engine)).toBe(snap(engine));
+    expect(loadGame()!.seconds).toBe(0);
   });
 
   it("is ignored when missing, unreadable or already won", () => {
@@ -104,7 +115,7 @@ describe("saved game", () => {
     const won = nearlyWonEngine();
     won.moveCard({ type: "waste" }, { type: "foundation", index: 3 });
     expect(won.isWon()).toBe(true);
-    saveGame({ engine: won, demoPlayed: false, resultRecorded: true });
+    saveGame({ engine: won, demoPlayed: false, resultRecorded: true, seconds: 300 });
     expect(loadGame()).toBeNull();
   });
 });
